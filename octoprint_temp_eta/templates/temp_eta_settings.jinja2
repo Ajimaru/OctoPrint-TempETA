@@ -538,118 +538,13 @@
                 </div>
             </div>
             <div class="tab-pane" id="temp_eta_settings_tab_mqtt">
-                <!-- OctoPrint-MQTT plugin missing warning -->
-                <div class="alert alert-warning"
-                     data-bind="visible: !mqttPluginAvailable()">
-                    {{ _("The OctoPrint-MQTT plugin is not installed or not enabled. It is required for MQTT publishing.") }}
-                    <a href="https://plugins.octoprint.org/plugins/mqtt/"
-                       target="_blank"
-                       rel="noopener noreferrer">{{ _("Get the plugin") }}</a>
-                </div>
-                <!-- Enable MQTT -->
-                <div class="control-group">
-                    <label class="control-label" for="temp_eta_mqtt_enabled">{{ _("Enable MQTT") }}</label>
-                    <div class="controls">
-                        <input type="checkbox"
-                               id="temp_eta_mqtt_enabled"
-                               data-bind="checked: settings.plugins.temp_eta.mqtt_enabled, enable: settings.plugins.temp_eta.enabled">
-                        <span class="label label-warning" style="margin-left: 8px;">{{ _("Experimental") }}</span>
-                        <p class="help-block">
-                            {{ _("Publish temperature ETA data and state changes via the OctoPrint-MQTT plugin. The broker connection (host, credentials, TLS) is configured in that plugin.") }}
-                        </p>
-                    </div>
-                </div>
-                <!-- Base Topic -->
-                <div class="control-group">
-                    <label class="control-label" for="temp_eta_mqtt_base_topic">{{ _("Base topic") }}</label>
-                    <div class="controls">
-                        <label class="checkbox">
-                            <input type="checkbox"
-                                   id="temp_eta_mqtt_use_appearance_name"
-                                   data-bind="checked: settings.plugins.temp_eta.mqtt_use_appearance_name, enable: settings.plugins.temp_eta.enabled && settings.plugins.temp_eta.mqtt_enabled && appearanceNameAvailable()">
-                            {{ _("Append OctoPrint instance name (Appearance → Title)") }}
-                        </label>
-                        <input type="text"
-                               class="input-xlarge"
-                               id="temp_eta_mqtt_base_topic"
-                               data-bind="value: settings.plugins.temp_eta.mqtt_base_topic, enable: settings.plugins.temp_eta.enabled && settings.plugins.temp_eta.mqtt_enabled && !(ko.unwrap(settings.plugins.temp_eta.mqtt_use_appearance_name) && appearanceNameAvailable())"
-                               placeholder="octoprint/temp_eta">
-                        <!-- Custom identifier: only shown when appearance name is off or unavailable -->
-                        <input type="text"
-                               class="input-xlarge"
-                               id="temp_eta_mqtt_custom_identifier"
-                               data-bind="value: settings.plugins.temp_eta.mqtt_custom_identifier, enable: settings.plugins.temp_eta.enabled && settings.plugins.temp_eta.mqtt_enabled, visible: !ko.unwrap(settings.plugins.temp_eta.mqtt_use_appearance_name) || !appearanceNameAvailable()"
-                               placeholder="{{ _('Instance identifier (optional)') }}"
-                               style="margin-top: 4px">
-                        <p class="help-block">
-                            {{ _("Active topic:") }} <strong><span data-bind="text: activeMqttTopic"></span></strong>
-                        </p>
-                    </div>
-                </div>
-                <!-- QoS -->
-                <div class="control-group">
-                    <label class="control-label" for="temp_eta_mqtt_qos">{{ _("Quality of Service (QoS)") }}</label>
-                    <div class="controls">
-                        <select class="input-small"
-                                id="temp_eta_mqtt_qos"
-                                data-bind="value: settings.plugins.temp_eta.mqtt_qos, enable: settings.plugins.temp_eta.enabled && settings.plugins.temp_eta.mqtt_enabled">
-                            <option value="0">0 - At most once</option>
-                            <option value="1">1 - At least once</option>
-                            <option value="2">2 - Exactly once</option>
-                        </select>
-                        <p class="help-block">{{ _("MQTT Quality of Service level") }}</p>
-                    </div>
-                </div>
-                <!-- Retain -->
-                <div class="control-group">
-                    <label class="control-label" for="temp_eta_mqtt_retain">{{ _("Retain Messages") }}</label>
-                    <div class="controls">
-                        <input type="checkbox"
-                               id="temp_eta_mqtt_retain"
-                               data-bind="checked: settings.plugins.temp_eta.mqtt_retain, enable: settings.plugins.temp_eta.enabled && settings.plugins.temp_eta.mqtt_enabled">
-                        <p class="help-block">{{ _("Enable MQTT retain flag (new subscribers receive last message)") }}</p>
-                    </div>
-                </div>
-                <!-- Publish Interval -->
-                <div class="control-group">
-                    <label class="control-label" for="temp_eta_mqtt_publish_interval">{{ _("Publish Interval (seconds)") }}</label>
-                    <div class="controls">
-                        <input type="number"
-                               class="input-small"
-                               id="temp_eta_mqtt_publish_interval"
-                               data-bind="value: settings.plugins.temp_eta.mqtt_publish_interval, enable: settings.plugins.temp_eta.enabled && settings.plugins.temp_eta.mqtt_enabled"
-                               min="0.1"
-                               max="60"
-                               step="0.1">
-                        <p class="help-block">{{ _("Minimum interval between MQTT publishes (default: 1.0 seconds)") }}</p>
-                    </div>
-                </div>
-                <!-- Home Assistant autodiscovery -->
-                <div class="temp-eta-settings-divider">
-                    <hr>
-                </div>
-                <div class="control-group">
-                    <label class="control-label" for="temp_eta_mqtt_discovery_enabled">{{ _("Home Assistant autodiscovery") }}</label>
-                    <div class="controls">
-                        <input type="checkbox"
-                               id="temp_eta_mqtt_discovery_enabled"
-                               data-bind="checked: settings.plugins.temp_eta.mqtt_discovery_enabled, enable: settings.plugins.temp_eta.enabled && settings.plugins.temp_eta.mqtt_enabled">
-                        <p class="help-block">
-                            {{ _("Publish retained discovery configs so the per-heater ETA sensors appear automatically as a device in Home Assistant.") }}
-                        </p>
-                    </div>
-                </div>
-                <div class="control-group">
-                    <label class="control-label" for="temp_eta_mqtt_discovery_prefix">{{ _("Discovery prefix") }}</label>
-                    <div class="controls">
-                        <input type="text"
-                               class="input-medium"
-                               id="temp_eta_mqtt_discovery_prefix"
-                               data-bind="value: settings.plugins.temp_eta.mqtt_discovery_prefix, enable: settings.plugins.temp_eta.enabled && settings.plugins.temp_eta.mqtt_enabled && settings.plugins.temp_eta.mqtt_discovery_enabled"
-                               placeholder="homeassistant">
-                        <p class="help-block">{{ _("Home Assistant discovery topic prefix (default: homeassistant)") }}</p>
-                    </div>
-                </div>
+                {% set mqtt_id = "temp_eta" %}
+                {% set mqtt_texts = {
+                                    "description": _("The heat-up and cool-down ETA per heater and its state changes. Needs Temperature ETA to be on (General)."),
+                                    "interval": _("Per heater, 0.1 to 60 s. State changes go out at once."),
+                                    "discovery": _("with ETA, state, temperature and target per heater.")
+                                } %}
+                <div data-bind="with: mqtt">{% include "temp_eta_mqtt_tab.jinja2" %}</div>
             </div>
             <div class="tab-pane" id="temp_eta_settings_tab_maintenance">
                 <!-- Reset Profile History -->

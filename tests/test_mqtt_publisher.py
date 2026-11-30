@@ -1,17 +1,20 @@
 """Unit tests for the MQTT publisher.
 
-Tests delegation to the OctoPrint-MQTT plugin helper, topic building,
-publish throttling, state transitions, and Home Assistant autodiscovery.
+Tests the publishing through the shared MQTT core (OctoPrint-MQTT helpers),
+topic building, publish throttling, state transitions, and Home Assistant
+autodiscovery.
 """
 
 from __future__ import annotations
 
+import json
 import time
 from typing import Any
 from unittest.mock import Mock
 
 import pytest
 
+from octoprint_temp_eta import mqttcore
 from octoprint_temp_eta.mqtt_publisher import MqttPublisher
 
 
@@ -36,9 +39,27 @@ class DummyLogger:
         """Record an error log message for later assertions."""
         self.error_calls.append(msg % args if args else msg)
 
+    def exception(self, msg: str, *args: Any) -> None:
+        """Record an exception log message for later assertions."""
+        self.error_calls.append(msg % args if args else msg)
+
     def debug(self, msg: str, *args: Any) -> None:
         """Record a debug log message for later assertions."""
         self.debug_calls.append(msg % args if args else msg)
+
+
+class Clock:
+    """Monotonic clock test double."""
+
+    def __init__(self) -> None:
+        self.value = 1000.0
+
+    def __call__(self) -> float:
+        return self.value
+
+    def advance(self, seconds: float) -> None:
+        """Move the clock forward."""
+        self.value += seconds
 
 
 class MqttPublisherHarness(MqttPublisher):
@@ -71,41 +92,108 @@ class FakePluginManager:
         return self._helpers
 
 
+class FakeBroker:
+    """Keeps retained messages and delivers to subscribed callbacks."""
+
+    def __init__(self) -> None:
+        self.retained: dict[str, Any] = {}
+        self.subscriptions: list[tuple[str, Any]] = []
+
+    def publish(
+        self, topic: str, payload: Any, retained: Any = None, **_kwargs: Any
+    ) -> bool:
+        """Remember retained messages like a broker does."""
+        if retained:
+            if payload == "":
+                self.retained.pop(topic, None)
+            else:
+                self.retained[topic] = payload
+        return True
+
+    def subscribe(self, topic: str, callback: Any, *_args: Any) -> None:
+        """Record a subscription."""
+        self.subscriptions.append((topic, callback))
+
+    def deliver(self, topic: str, payload: bytes, retained: bool = False) -> None:
+        """Hand a message to the callback subscribed to exactly that topic."""
+        for subscribed, callback in self.subscriptions:
+            if subscribed == topic:
+                callback(topic, payload, retained=retained, qos=0)
+
+
+HEATERS = ["tool0", "bed"]
+
+
 @pytest.fixture(name="test_logger")
 def fixture_test_logger() -> DummyLogger:
     """Create a dummy logger for testing."""
     return DummyLogger()
 
 
+@pytest.fixture(name="clock")
+def fixture_clock() -> Clock:
+    """Create a controllable monotonic clock."""
+    return Clock()
+
+
 @pytest.fixture(name="publisher")
-def fixture_publisher(test_logger: DummyLogger) -> MqttPublisherHarness:
+def fixture_publisher(test_logger: DummyLogger, clock: Clock) -> MqttPublisherHarness:
     """Create a testable MQTT publisher instance."""
-    return MqttPublisherHarness(test_logger, plugin_version="1.2.3")
+    return MqttPublisherHarness(
+        test_logger,
+        plugin_version="1.2.3",
+        clock=clock,
+        wallClock=clock,
+        rng=lambda: 0.0,
+    )
+
+
+@pytest.fixture(name="broker")
+def fixture_broker() -> FakeBroker:
+    """Create a fake broker."""
+    return FakeBroker()
 
 
 @pytest.fixture(name="fake_publish")
-def fixture_fake_publish() -> Mock:
+def fixture_fake_publish(broker: FakeBroker) -> Mock:
     """Create a fake mqtt_publish helper reporting success."""
-    return Mock(return_value=True)
+    return Mock(side_effect=broker.publish)
 
 
 def _connect(
-    publisher: MqttPublisherHarness, fake_publish: Mock, **settings: Any
+    publisher: MqttPublisherHarness,
+    fake_publish: Mock,
+    broker: FakeBroker | None = None,
+    clock: Clock | None = None,
+    **settings: Any,
 ) -> None:
-    """Wire the fake helper into the publisher and configure it enabled."""
-    publisher.set_internal_state(mqtt_publish=fake_publish)
+    """Configure the publisher, start it on the fake helpers and let it settle."""
     config: dict[str, Any] = {
         "mqtt_enabled": True,
         "mqtt_base_topic": "octoprint/temp_eta",
-        "mqtt_use_appearance_name": False,
-        "mqtt_appearance_name": "",
-        "mqtt_custom_identifier": "",
+        "mqtt_instance_name": "",
+        "mqtt_append_instance": False,
         "mqtt_qos": 0,
         "mqtt_retain": False,
         "mqtt_publish_interval": 0.0,
     }
     config.update(settings)
     publisher.configure(config)
+    helpers: dict[str, Any] = {"mqtt_publish": fake_publish}
+    if broker is not None:
+        helpers["mqtt_subscribe"] = broker.subscribe
+    publisher.initialize(
+        FakePluginManager(helpers), lwt="octoprint/mqtt", heaters=lambda: list(HEATERS)
+    )
+    # Past the start-up delay; the start-up publish is not part of the tests.
+    publisher.get_internal_state("core")._quietUntil = 0.0
+    publisher.get_internal_state("core")._fullDue = None
+    publisher.tick()
+    fake_publish.reset_mock()
+
+
+def _topics(fake_publish: Mock) -> list[str]:
+    return [call.args[0] for call in fake_publish.call_args_list]
 
 
 # ---------------------------------------------------------------- lifecycle
@@ -115,19 +203,19 @@ def test_initialization_defaults(publisher: MqttPublisherHarness) -> None:
     """Publisher initializes disabled without a helper."""
     assert publisher.is_mqtt_plugin_available() is False
     assert publisher.is_operational() is False
-    assert publisher.get_internal_state("base_topic") == "octoprint/temp_eta"
+    assert publisher.get_internal_state("identity").topic == "octoprint/temp_eta"
 
 
-def test_initialize_acquires_helper(
+def test_initialize_acquires_helpers(
     publisher: MqttPublisherHarness, fake_publish: Mock, test_logger: DummyLogger
 ) -> None:
-    """initialize() acquires the mqtt_publish helper when available."""
+    """initialize() acquires the publish and subscribe helpers when available."""
     manager = FakePluginManager({"mqtt_publish": fake_publish})
 
     publisher.initialize(manager)
 
     assert publisher.is_mqtt_plugin_available() is True
-    assert manager.requested == [("mqtt", "mqtt_publish")]
+    assert manager.requested == [("mqtt", "mqtt_publish", "mqtt_subscribe")]
     assert any("available" in msg for msg in test_logger.info_calls)
 
 
@@ -168,6 +256,20 @@ def test_is_operational_requires_helper_and_enabled(
     assert publisher.is_mqtt_plugin_available() is True
 
 
+def test_initialize_subscribes_to_announcements(
+    publisher: MqttPublisherHarness, fake_publish: Mock, broker: FakeBroker
+) -> None:
+    """Only announcement topics are subscribed; nothing controls the plugin."""
+    _connect(publisher, fake_publish, broker)
+
+    assert sorted(topic for topic, _ in broker.subscriptions) == [
+        "homeassistant/+/temp_eta_octoprint/+/config",
+        "homeassistant/status",
+        "octoprint/mqtt",
+        "octoprint/temp_eta/status",
+    ]
+
+
 # ---------------------------------------------------------------- configure
 
 
@@ -185,11 +287,12 @@ def test_configure_reads_settings(
         mqtt_discovery_prefix="ha/",
     )
 
+    identity = publisher.get_internal_state("identity")
     assert publisher.get_internal_state("qos") == 2
     assert publisher.get_internal_state("retain") is True
     assert publisher.get_internal_state("publish_interval") == 5.0
-    assert publisher.get_internal_state("discovery_enabled") is True
-    assert publisher.get_internal_state("discovery_prefix") == "ha"
+    assert identity.discovery is True
+    assert identity.prefix == "ha"
 
 
 def test_configure_tolerates_invalid_numeric_settings(
@@ -220,117 +323,35 @@ def test_configure_clamps_numeric_settings(
 # ------------------------------------------------------------ topic building
 
 
-def test_topic_default_base(
-    publisher: MqttPublisherHarness, fake_publish: Mock
+@pytest.mark.parametrize(
+    ("settings", "topic"),
+    [
+        ({}, "octoprint/temp_eta/bed/eta"),
+        ({"mqtt_base_topic": "home/eta/"}, "home/eta/bed/eta"),
+        ({"mqtt_base_topic": "/a/+/#/"}, "a/bed/eta"),
+        ({"mqtt_base_topic": ""}, "octoprint/temp_eta/bed/eta"),
+        (
+            {"mqtt_instance_name": "K9 Box", "mqtt_append_instance": True},
+            "octoprint/temp_eta/k9_box/bed/eta",
+        ),
+        (
+            {"mqtt_instance_name": "K9", "mqtt_append_instance": False},
+            "octoprint/temp_eta/bed/eta",
+        ),
+    ],
+)
+def test_topics(
+    publisher: MqttPublisherHarness,
+    fake_publish: Mock,
+    settings: dict[str, Any],
+    topic: str,
 ) -> None:
-    """Empty base topic falls back to the default."""
-    _connect(publisher, fake_publish, mqtt_base_topic="")
-    assert publisher.get_internal_state("base_topic") == "octoprint/temp_eta"
+    """The instance name goes into the topic as a slug, when switched on."""
+    _connect(publisher, fake_publish, **settings)
 
+    publisher.publish_eta_update("bed", 42.0, "heating", 60.0, 30.0)
 
-def test_topic_strips_trailing_slash(
-    publisher: MqttPublisherHarness, fake_publish: Mock
-) -> None:
-    """Trailing slashes on the base topic are stripped."""
-    _connect(publisher, fake_publish, mqtt_base_topic="my/topic/")
-    assert publisher.get_internal_state("base_topic") == "my/topic"
-
-
-def test_topic_appends_appearance_name(
-    publisher: MqttPublisherHarness, fake_publish: Mock
-) -> None:
-    """Appearance name is appended as topic suffix when enabled."""
-    _connect(
-        publisher,
-        fake_publish,
-        mqtt_use_appearance_name=True,
-        mqtt_appearance_name="My Printer",
-    )
-    assert publisher.get_internal_state("base_topic") == "octoprint/temp_eta/My Printer"
-
-
-def test_topic_falls_back_to_custom_identifier(
-    publisher: MqttPublisherHarness, fake_publish: Mock
-) -> None:
-    """Custom identifier is used when appearance name is disabled."""
-    _connect(
-        publisher,
-        fake_publish,
-        mqtt_use_appearance_name=False,
-        mqtt_appearance_name="My Printer",
-        mqtt_custom_identifier="printer1",
-    )
-    assert publisher.get_internal_state("base_topic") == "octoprint/temp_eta/printer1"
-
-
-def test_topic_falls_back_when_appearance_name_missing(
-    publisher: MqttPublisherHarness, fake_publish: Mock
-) -> None:
-    """Custom identifier is used when the appearance name is empty."""
-    _connect(
-        publisher,
-        fake_publish,
-        mqtt_use_appearance_name=True,
-        mqtt_appearance_name="",
-        mqtt_custom_identifier="printer1",
-    )
-    assert publisher.get_internal_state("base_topic") == "octoprint/temp_eta/printer1"
-
-
-def test_topic_no_suffix(publisher: MqttPublisherHarness, fake_publish: Mock) -> None:
-    """No suffix is appended without appearance name or identifier."""
-    _connect(publisher, fake_publish)
-    assert publisher.get_internal_state("base_topic") == "octoprint/temp_eta"
-
-
-def test_topic_sanitizes_wildcards_and_slashes(
-    publisher: MqttPublisherHarness, fake_publish: Mock
-) -> None:
-    """Wildcards and surrounding slashes are removed from suffixes."""
-    _connect(
-        publisher,
-        fake_publish,
-        mqtt_use_appearance_name=True,
-        mqtt_appearance_name="/my+printer#1/",
-    )
-    assert publisher.get_internal_state("base_topic") == "octoprint/temp_eta/myprinter1"
-
-
-def test_topic_suffix_only_wildcards_yields_no_suffix(
-    publisher: MqttPublisherHarness, fake_publish: Mock
-) -> None:
-    """A suffix consisting only of wildcards is dropped entirely."""
-    _connect(
-        publisher,
-        fake_publish,
-        mqtt_use_appearance_name=True,
-        mqtt_appearance_name="+#",
-    )
-    assert publisher.get_internal_state("base_topic") == "octoprint/temp_eta"
-
-
-def test_instance_slug_from_appearance_name(
-    publisher: MqttPublisherHarness, fake_publish: Mock
-) -> None:
-    """Discovery instance slug is derived from the appearance name."""
-    _connect(
-        publisher,
-        fake_publish,
-        mqtt_use_appearance_name=True,
-        mqtt_appearance_name="My Printer #1",
-    )
-    assert publisher.get_internal_state("instance_slug") == "my_printer_1"
-
-
-def test_instance_slug_default(
-    publisher: MqttPublisherHarness, fake_publish: Mock
-) -> None:
-    """Discovery instance slug falls back to a generic default."""
-    _connect(publisher, fake_publish)
-    assert publisher.get_internal_state("instance_slug") == "octoprint"
-
-
-# ------------------------------------------------------------------ publish
+    assert _topics(fake_publish)[0] == topic
 
 
 def test_publish_eta_update_disabled(
@@ -349,6 +370,7 @@ def test_publish_eta_update_without_helper(
 ) -> None:
     """No publish (and no error) happens when the helper is missing."""
     publisher.configure({"mqtt_enabled": True})
+    publisher.initialize(FakePluginManager(None))
 
     publisher.publish_eta_update("bed", 42.0, "heating", 60.0, 30.0)
 
@@ -581,90 +603,195 @@ def test_publish_helper_exception_is_swallowed(
 
     publisher.publish_eta_update("bed", 42.0, "heating", 60.0, 30.0)
 
-    assert any("MQTT publish error" in msg for msg in test_logger.debug_calls)
+    assert any("boom" in msg for msg in test_logger.warning_calls)
 
 
 # ---------------------------------------------------------------- discovery
 
 
-def test_publish_discovery(publisher: MqttPublisherHarness, fake_publish: Mock) -> None:
-    """Discovery configs are published retained for every heater/sensor."""
+def _configs(broker: FakeBroker) -> dict[str, dict[str, Any]]:
+    return {
+        topic: json.loads(payload)
+        for topic, payload in broker.retained.items()
+        if topic.endswith("/config")
+    }
+
+
+def test_discovery_configs(
+    publisher: MqttPublisherHarness, fake_publish: Mock, broker: FakeBroker
+) -> None:
+    """Discovery configs keep their topics and unique ids."""
     _connect(
         publisher,
         fake_publish,
-        mqtt_use_appearance_name=True,
-        mqtt_appearance_name="My Printer",
+        broker,
+        mqtt_instance_name="K9",
+        mqtt_append_instance=True,
         mqtt_discovery_enabled=True,
     )
 
-    publisher.publish_discovery(["tool0", "bed"])
-
-    calls = fake_publish.call_args_list
-    assert len(calls) == 2 * len(MqttPublisher.SENSOR_DEFINITIONS)
-    topics = [call.args[0] for call in calls]
-    assert "homeassistant/sensor/temp_eta_my_printer/bed_eta_seconds/config" in topics
-    for call in calls:
-        assert call.kwargs["retained"] is True
-        payload = call.args[1]
-        assert payload["state_topic"].startswith("octoprint/temp_eta/My Printer/")
-        assert payload["device"]["identifiers"] == ["temp_eta_my_printer"]
-        assert payload["device"]["sw_version"] == "1.2.3"
-        assert payload["unique_id"].startswith("temp_eta_my_printer_")
+    configs = _configs(broker)
+    assert len(configs) == len(HEATERS) * len(MqttPublisher.SENSOR_DEFINITIONS)
+    config = configs["homeassistant/sensor/temp_eta_k9/bed_eta_seconds/config"]
+    assert config["unique_id"] == "temp_eta_k9_bed_eta_seconds"
+    assert config["name"] == "bed ETA"
+    assert config["state_topic"] == "octoprint/temp_eta/k9/bed/eta"
+    assert config["availability_topic"] == "octoprint/temp_eta/k9/status"
+    assert config["device"]["identifiers"] == ["temp_eta_k9"]
+    assert config["device"]["name"] == "TempETA (K9)"
+    assert config["device"]["sw_version"] == "1.2.3"
+    assert broker.retained["octoprint/temp_eta/k9/status"] == "online"
 
 
-def test_publish_discovery_requires_enabled_and_discovery(
-    publisher: MqttPublisherHarness, fake_publish: Mock
+def test_discovery_requires_enabled_and_discovery(
+    publisher: MqttPublisherHarness, fake_publish: Mock, broker: FakeBroker
 ) -> None:
-    """Discovery is a no-op when disabled or discovery is off."""
-    _connect(publisher, fake_publish, mqtt_discovery_enabled=False)
-    publisher.publish_discovery(["bed"])
-    fake_publish.assert_not_called()
-
-    _connect(publisher, fake_publish, mqtt_enabled=False, mqtt_discovery_enabled=True)
-    publisher.publish_discovery(["bed"])
-    fake_publish.assert_not_called()
+    """No discovery configs without MQTT or without the discovery switch."""
+    _connect(publisher, fake_publish, broker, mqtt_discovery_enabled=False)
+    assert _configs(broker) == {}
 
 
-def test_clear_retained_topics_uses_last_identity(
-    publisher: MqttPublisherHarness, fake_publish: Mock
+def test_discovery_without_an_instance_keeps_the_old_ids(
+    publisher: MqttPublisherHarness, fake_publish: Mock, broker: FakeBroker
 ) -> None:
-    """Clearing publishes empty retained payloads on the OLD topics."""
-    _connect(
-        publisher,
-        fake_publish,
-        mqtt_custom_identifier="old_name",
-        mqtt_discovery_enabled=True,
+    """Without an instance name the ids stay temp_eta_octoprint_*."""
+    _connect(publisher, fake_publish, broker, mqtt_discovery_enabled=True)
+    assert "homeassistant/sensor/temp_eta_octoprint/bed_state/config" in _configs(
+        broker
     )
-    publisher.publish_discovery(["bed"])
+
+
+def test_turning_discovery_off_clears_the_configs(
+    publisher: MqttPublisherHarness, fake_publish: Mock, broker: FakeBroker
+) -> None:
+    """Switching discovery off removes the retained configs."""
+    _connect(publisher, fake_publish, broker, mqtt_discovery_enabled=True)
+    assert _configs(broker)
+
+    publisher.configure(
+        {
+            "mqtt_enabled": True,
+            "mqtt_base_topic": "octoprint/temp_eta",
+            "mqtt_instance_name": "",
+            "mqtt_append_instance": False,
+            "mqtt_discovery_enabled": False,
+        }
+    )
+    publisher.tick()
+
+    assert _configs(broker) == {}
+
+
+def test_a_removed_heater_loses_its_entities(
+    publisher: MqttPublisherHarness, fake_publish: Mock, broker: FakeBroker
+) -> None:
+    """Heaters no longer in the profile are cleared."""
+    _connect(publisher, fake_publish, broker, mqtt_discovery_enabled=True)
+
+    HEATERS.remove("bed")
+    try:
+        publisher.tick()
+    finally:
+        HEATERS.append("bed")
+
+    assert not any("/bed_" in topic for topic in _configs(broker))
+    assert any("/tool0_" in topic for topic in _configs(broker))
+
+
+def test_home_assistant_restart_sends_the_last_eta_again(
+    publisher: MqttPublisherHarness,
+    fake_publish: Mock,
+    broker: FakeBroker,
+    clock: Clock,
+) -> None:
+    """After Home Assistant's birth message the last ETA goes out again."""
+    _connect(publisher, fake_publish, broker, mqtt_discovery_enabled=True)
+    publisher.publish_eta_update("bed", 42.0, "heating", 60.0, 30.0)
     fake_publish.reset_mock()
 
-    # Identity changes, then discovery is cleared: old topics must be used.
+    broker.deliver("homeassistant/status", b"online")
+    publisher.tick()
+    clock.advance(mqttcore.REPUBLISH_DELAY)
+    publisher.tick()
+
+    topics = _topics(fake_publish)
+    assert "octoprint/temp_eta/bed/eta" in topics
+    assert "homeassistant/sensor/temp_eta_octoprint/bed_eta_seconds/config" in topics
+
+
+def test_a_new_instance_name_moves_the_topics(
+    publisher: MqttPublisherHarness, fake_publish: Mock, broker: FakeBroker
+) -> None:
+    """Retained topics of the old instance are cleared after a rename."""
     _connect(
         publisher,
         fake_publish,
-        mqtt_custom_identifier="new_name",
-        mqtt_discovery_enabled=True,
+        broker,
+        mqtt_instance_name="K9",
+        mqtt_append_instance=True,
+        mqtt_retain=True,
     )
-    publisher.clear_retained_topics()
+    publisher.publish_eta_update("bed", 42.0, "heating", 60.0, 30.0)
+    assert "octoprint/temp_eta/k9/bed/eta" in broker.retained
 
-    assert fake_publish.call_count == len(MqttPublisher.SENSOR_DEFINITIONS)
-    for call in fake_publish.call_args_list:
-        assert "temp_eta_old_name" in call.args[0]
-        assert call.args[1] == ""
-        assert call.kwargs["retained"] is True
+    publisher.configure(
+        {
+            "mqtt_enabled": True,
+            "mqtt_base_topic": "octoprint/temp_eta",
+            "mqtt_instance_name": "Box",
+            "mqtt_append_instance": True,
+            "mqtt_retain": True,
+        }
+    )
+    publisher.tick()
 
-    # Second clear is a no-op (identity consumed).
-    fake_publish.reset_mock()
-    publisher.clear_retained_topics()
-    fake_publish.assert_not_called()
+    assert "octoprint/temp_eta/k9/bed/eta" not in broker.retained
+    assert "octoprint/temp_eta/k9/status" not in broker.retained
+    assert "octoprint/temp_eta/box/bed/eta" in broker.retained
 
 
-def test_clear_retained_topics_noop_without_discovery(
-    publisher: MqttPublisherHarness, fake_publish: Mock
+def test_status_info_and_shutdown(
+    publisher: MqttPublisherHarness, fake_publish: Mock, broker: FakeBroker
 ) -> None:
-    """Clearing without previously published discovery is a no-op."""
-    _connect(publisher, fake_publish)
+    """The status line data and the offline status on shutdown."""
+    _connect(publisher, fake_publish, broker, mqtt_discovery_enabled=True)
+    info = publisher.status_info()
+    assert info["pluginInstalled"] is True
+    assert info["connected"] is True
+    assert info["entities"] == len(HEATERS) * len(MqttPublisher.SENSOR_DEFINITIONS)
 
-    publisher.clear_retained_topics()
+    publisher.shutdown()
 
-    fake_publish.assert_not_called()
+    assert broker.retained["octoprint/temp_eta/status"] == "offline"
+
+
+def test_tick_never_raises(
+    publisher: MqttPublisherHarness, fake_publish: Mock, test_logger: DummyLogger
+) -> None:
+    """A failing heater lookup is logged and the timer keeps running."""
+    _connect(publisher, fake_publish, mqtt_discovery_enabled=True)
+
+    def broken() -> list[str]:
+        raise ValueError("no profile")
+
+    publisher.set_internal_state(heaters=broken)
+    publisher.tick()
+
+    assert any("heaters" in msg for msg in test_logger.debug_calls)
+
+
+def test_start_timer_runs_the_tick(
+    publisher: MqttPublisherHarness, monkeypatch: Any
+) -> None:
+    """The timer thread calls tick() until shutdown."""
+    ticked = []
+    monkeypatch.setattr("octoprint_temp_eta.mqtt_publisher.TICK_INTERVAL", 0.01)
+    publisher.tick = lambda: ticked.append(1)  # type: ignore[method-assign]
+
+    publisher.start_timer()
+    deadline = time.time() + 2.0
+    while not ticked and time.time() < deadline:
+        time.sleep(0.01)
+    publisher.shutdown()
+
+    assert ticked
