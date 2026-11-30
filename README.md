@@ -200,19 +200,21 @@ Note: Numeric settings inputs are validated (min/max/range) and saving is blocke
 <details>
 <summary><strong>MQTT Settings</strong> (click to expand)</summary>
 
-> **Requires the [OctoPrint-MQTT plugin](https://plugins.octoprint.org/plugins/mqtt/).** All MQTT publishing is delegated to it; the broker connection (host, port, credentials, TLS) is configured there. Older TempETA broker settings are removed automatically on upgrade.
+> **Requires the [OctoPrint-MQTT plugin](https://plugins.octoprint.org/plugins/mqtt/).** All MQTT publishing is delegated to it; the broker connection (host, port, credentials, TLS) is configured there. Older TempETA broker settings are removed automatically on upgrade. Home Assistant must use the same broker, directly or through a bridge.
 
-- **Enable MQTT**: Master switch for MQTT publishing via the OctoPrint-MQTT plugin
+The MQTT tab looks and works the same in TempETA, SpoolManagerExtended and MaintenanceManagerProPlus. A status line at the top shows whether OctoPrint-MQTT is installed, whether the broker takes the messages and how many entities Home Assistant got. The tab follows the plugin's own on/off switch (General).
+
+- **Publish via MQTT**: Master switch for MQTT publishing via the OctoPrint-MQTT plugin
 - **Base topic**: Root MQTT topic (default: `octoprint/temp_eta`)
-  - **Append OctoPrint instance name (Appearance → Title)**: Checkbox to append the printer's appearance name to the topic, avoiding conflicts when running multiple OctoPrint instances (default: enabled). When active, the topic is built automatically and the base topic / identifier fields are disabled.
-  - **Instance identifier** (optional): Only shown when the checkbox is off or no appearance name is configured — a free-text suffix appended to the base topic as a manual fallback.
-  - The active topic is shown live below the field, e.g. `octoprint/temp_eta/MyPrinter`
+- **Append the instance name** (default: on) and **Instance name**: the instance name is set from Settings › Appearance › Title on the first start, the host name without one; it must be unique on the broker. It goes into the topics in lower case with `_` for spaces and other characters (`My Printer` → `my_printer`). An upgrade keeps what the topics carried before: the appearance title, the custom identifier, or nothing.
+  - **Active topics** lists the topics live, e.g. `octoprint/temp_eta/my_printer/bed/eta`
   - ETA updates are published to: `{active_topic}/{heater}/eta`
   - State changes are published to: `{active_topic}/{heater}/state_change`
+  - `{active_topic}/status` is `online` while OctoPrint runs and `offline` after it stopped (always retained)
 - **QoS**: MQTT Quality of Service level (0=At most once, 1=At least once, 2=Exactly once)
-- **Retain Messages**: Enable MQTT retain flag (new subscribers receive the last message)
-- **Publish Interval**: Minimum seconds between MQTT publishes, tracked per heater (default: `1.0`)
-- **Home Assistant autodiscovery**: Publish retained discovery configs so the per-heater ETA sensors appear automatically as a device in Home Assistant
+- **Retain state messages**: Enable MQTT retain flag (new subscribers receive the last message)
+- **Minimum interval**: Minimum seconds between MQTT publishes, tracked per heater (default: `1.0`)
+- **Announce as a Home Assistant device**: Publish retained discovery configs so the per-heater ETA sensors appear automatically as the device _TempETA (instance)_ in Home Assistant. They are announced again when Home Assistant or the broker restarts (the last ETA of every heater goes out again as well), heaters the printer profile no longer has are removed, and the sensors are unavailable while OctoPrint is stopped. After a crash or a power cut they stay available until OctoPrint is back.
 - **Discovery prefix**: Home Assistant discovery topic prefix (default: `homeassistant`)
 
 Note: messages are not queued while the OctoPrint-MQTT plugin is disconnected from the broker — stale ETA values would mislead consumers, so they are dropped instead.
@@ -315,8 +317,8 @@ The following defaults apply to the user-editable plugin settings:
 <tr><td>Notification min interval</td><td><code>notification_min_interval_s</code></td><td><code>10.0 s</code></td></tr>
 <tr><td>Enable MQTT</td><td><code>mqtt_enabled</code></td><td><code>false</code></td></tr>
 <tr><td>MQTT base topic</td><td><code>mqtt_base_topic</code></td><td><code>octoprint/temp_eta</code></td></tr>
-<tr><td>MQTT use appearance name</td><td><code>mqtt_use_appearance_name</code></td><td><code>true</code></td></tr>
-<tr><td>MQTT custom identifier</td><td><code>mqtt_custom_identifier</code></td><td><code>""</code></td></tr>
+<tr><td>MQTT append instance name</td><td><code>mqtt_append_instance</code></td><td><code>true</code></td></tr>
+<tr><td>MQTT instance name</td><td><code>mqtt_instance_name</code></td><td>set on the first start</td></tr>
 <tr><td>MQTT QoS</td><td><code>mqtt_qos</code></td><td><code>0</code></td></tr>
 <tr><td>MQTT retain</td><td><code>mqtt_retain</code></td><td><code>false</code></td></tr>
 <tr><td>MQTT publish interval</td><td><code>mqtt_publish_interval</code></td><td><code>1.0 s</code></td></tr>
@@ -351,7 +353,7 @@ The following defaults apply to the user-editable plugin settings:
 
 **State Changes** (`{active_topic}/{heater}/state_change`):
 
-Where `active_topic` is `{base_topic}`, `{base_topic}/{appearance_name}`, or `{base_topic}/{custom_identifier}`.
+Where `active_topic` is `{base_topic}/{instance}` (the instance name as above), or `{base_topic}` with **Append the instance name** off.
 
 ```json
 {

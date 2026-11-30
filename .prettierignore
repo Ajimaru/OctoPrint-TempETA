@@ -1,4 +1,3 @@
-docs/
-octoprint_temp_eta/static/js/
-static/js/
-.github/workflows/
+# Shared with SpoolManagerExtended and MaintenanceManagerProPlus; kept
+# byte-identical there, so it is not reformatted here.
+octoprint_temp_eta/static/js/temp_eta-mqtt.js

@@ -2061,61 +2061,39 @@ def test_on_settings_save_reconfigures_mqtt_client(
     assert mqtt_publisher.cleared == 0
 
 
-def test_on_settings_save_syncs_mqtt_discovery(
+def test_on_settings_save_passes_the_mqtt_instance(
     monkeypatch: pytest.MonkeyPatch, temp_eta_plugin: Any
 ) -> None:
-    """Enabling discovery republishes; disabling MQTT clears retained topics."""
+    """A save hands instance name and switch to the publisher."""
     p_any = cast(Any, temp_eta_plugin)
     settings = cast(DummySettings, _get_attr(p_any, _member("settings")))
+    settings.set(["mqtt_instance_name"], " Box ")
+    settings.set(["mqtt_append_instance"], True)
 
     class RecordingPublisher:
         """Record calls for test assertions."""
 
         def __init__(self) -> None:
             """Initialize test helper state."""
-            self.discovery_published: list[list[str]] = []
-            self.cleared = 0
+            self.configured: dict[str, Any] = {}
 
         def configure(self, cfg: dict[str, Any]) -> None:
             """Provide a test stub implementation."""
-
-        def publish_discovery(self, heaters: list[str]) -> None:
-            """Provide a test stub implementation."""
-            self.discovery_published.append(list(heaters))
-
-        def clear_retained_topics(self) -> None:
-            """Provide a test stub implementation."""
-            self.cleared += 1
+            self.configured = dict(cfg)
 
     mqtt_publisher = RecordingPublisher()
     _set_attr(p_any, _member("mqtt_publisher"), mqtt_publisher)
-
     monkeypatch.setattr(
         octoprint_temp_eta.octoprint.plugin.SettingsPlugin,
         "on_settings_save",
         lambda _self, _data: {},
     )
 
-    # MQTT + discovery active: a save republishes discovery configs.
-    settings.set(["mqtt_enabled"], True)
-    settings.set(["mqtt_discovery_enabled"], True)
     temp_eta_plugin.on_settings_save({})
-    assert len(mqtt_publisher.discovery_published) == 1
-    assert mqtt_publisher.cleared == 0
 
-    # Disabling MQTT clears the retained discovery configs.
-    def _disable(_self: Any, _data: Any) -> dict[str, Any]:
-        settings.set(["mqtt_enabled"], False)
-        return {}
-
-    monkeypatch.setattr(
-        octoprint_temp_eta.octoprint.plugin.SettingsPlugin,
-        "on_settings_save",
-        _disable,
-    )
-    temp_eta_plugin.on_settings_save({})
-    assert mqtt_publisher.cleared == 1
-    assert len(mqtt_publisher.discovery_published) == 1
+    assert mqtt_publisher.configured["mqtt_instance_name"] == "Box"
+    assert mqtt_publisher.configured["mqtt_append_instance"] is True
+    assert "mqtt_use_appearance_name" not in mqtt_publisher.configured
 
 
 def test_on_printer_add_temperature_records_sample_and_triggers_update(
@@ -3978,8 +3956,8 @@ def test_settings_migration_removes_broker_settings(temp_eta_plugin: Any) -> Non
     settings.set(["mqtt_username"], "u")
     settings.set(["mqtt_password"], "p")
 
-    assert temp_eta_plugin.get_settings_version() == 2
-    temp_eta_plugin.on_settings_migrate(2, None)
+    assert temp_eta_plugin.get_settings_version() == 3
+    temp_eta_plugin.on_settings_migrate(3, None)
 
     for key in (
         "mqtt_broker_host",
@@ -3999,11 +3977,13 @@ def test_settings_migration_prefers_remove_over_set(temp_eta_plugin: Any) -> Non
     removed: list[str] = []
     settings.remove = lambda path: removed.append(path[0])
 
-    temp_eta_plugin.on_settings_migrate(2, 1)
+    temp_eta_plugin.on_settings_migrate(3, 1)
 
     assert "mqtt_broker_host" in removed
     assert "mqtt_password" in removed
-    assert len(removed) == 6
+    assert "mqtt_use_appearance_name" in removed
+    assert "mqtt_custom_identifier" in removed
+    assert len(removed) == 8
 
 
 def test_settings_migration_noop_when_current(temp_eta_plugin: Any) -> None:
@@ -4012,9 +3992,92 @@ def test_settings_migration_noop_when_current(temp_eta_plugin: Any) -> None:
     settings = cast(DummySettings, _get_attr(p_any, _member("settings")))
     settings.set(["mqtt_broker_host"], "broker")
 
-    temp_eta_plugin.on_settings_migrate(2, 2)
+    temp_eta_plugin.on_settings_migrate(3, 3)
 
     assert settings.get(["mqtt_broker_host"]) == "broker"
+
+
+@pytest.mark.parametrize(
+    ("stored", "appearance", "expected"),
+    [
+        # The appearance title was in the topic (the old default).
+        ({}, "K9", ("K9", True)),
+        ({"mqtt_use_appearance_name": True}, "K9", ("K9", True)),
+        # A custom identifier was used instead.
+        (
+            {"mqtt_use_appearance_name": False, "mqtt_custom_identifier": "box"},
+            "K9",
+            ("box", True),
+        ),
+        ({"mqtt_custom_identifier": " box "}, None, ("box", True)),
+        # Nothing was appended: topics and ids stay as they were.
+        ({}, None, ("", False)),
+        ({"mqtt_use_appearance_name": False}, "K9", ("", False)),
+    ],
+)
+def test_settings_migration_keeps_the_mqtt_instance(
+    monkeypatch: pytest.MonkeyPatch,
+    temp_eta_plugin: Any,
+    stored: dict[str, Any],
+    appearance: Any,
+    expected: tuple[str, bool],
+) -> None:
+    """Version 3 stores the instance the topics used before."""
+    p_any = cast(Any, temp_eta_plugin)
+    settings = cast(DummySettings, _get_attr(p_any, _member("settings")))
+    # An existing installation on settings version 2.
+    settings.set(["_config_version"], 2)
+    for key, value in stored.items():
+        settings.set([key], value)
+    monkeypatch.setattr(temp_eta_plugin, "_get_appearance_name", lambda: appearance)
+
+    # Before the migration ran, the publisher already gets the same result.
+    assert temp_eta_plugin._mqtt_instance() == expected
+    temp_eta_plugin.on_settings_migrate(3, 2)
+
+    assert (
+        settings.get(["mqtt_instance_name"]),
+        settings.get(["mqtt_append_instance"]),
+    ) == expected
+    assert temp_eta_plugin._mqtt_instance() == expected
+
+
+def test_settings_migration_names_a_new_installation(
+    monkeypatch: pytest.MonkeyPatch, temp_eta_plugin: Any
+) -> None:
+    """A new installation takes the instance title, else the host name."""
+    p_any = cast(Any, temp_eta_plugin)
+    settings = cast(DummySettings, _get_attr(p_any, _member("settings")))
+    monkeypatch.setattr(temp_eta_plugin, "_get_appearance_name", lambda: None)
+    monkeypatch.setattr(
+        octoprint_temp_eta.mqttcore.socket, "gethostname", lambda: "octopi"
+    )
+
+    assert temp_eta_plugin._mqtt_instance() == ("octopi", True)
+    temp_eta_plugin.on_settings_migrate(3, None)
+
+    assert settings.get(["mqtt_instance_name"]) == "octopi"
+    assert settings.get(["mqtt_append_instance"]) is True
+
+
+def test_mqtt_shutdown_order(temp_eta_plugin: Any) -> None:
+    """The offline status goes out before OctoPrint-MQTT disconnects."""
+    p_any = cast(Any, temp_eta_plugin)
+    assert temp_eta_plugin.get_sorting_key("ShutdownPlugin.on_shutdown") == 1
+    assert temp_eta_plugin.get_sorting_key("StartupPlugin.on_startup") is None
+
+    calls: list[str] = []
+
+    class Publisher:
+        """Record shutdown."""
+
+        def shutdown(self) -> None:
+            """Provide a test stub implementation."""
+            calls.append("shutdown")
+
+    _set_attr(p_any, _member("mqtt_publisher"), Publisher())
+    temp_eta_plugin.on_shutdown()
+    assert calls == ["shutdown"]
 
 
 def test_get_update_information_contains_current_version(temp_eta_plugin: Any) -> None:
@@ -4205,6 +4268,10 @@ class _DummyMqttPublisher:
         """Return the canned availability state."""
         return self._available
 
+    def status_info(self) -> dict[str, Any]:
+        """Return a canned status line."""
+        return {"pluginInstalled": self._available}
+
 
 @pytest.mark.parametrize(
     ("helper_present", "mqtt_enabled", "expected"),
@@ -4243,6 +4310,8 @@ def test_on_api_get_reports_mqtt_status(
 
     assert resp["mqtt_available"] is expected["available"]
     assert resp["mqtt_enabled"] is expected["enabled"]
+    assert resp["mqtt_status"] == {"pluginInstalled": expected["available"]}
+    assert "mqtt_instance_placeholder" in resp
     assert "mqtt_connected" not in resp
 
 
