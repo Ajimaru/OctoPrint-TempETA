@@ -63,45 +63,41 @@
  * non-invasive JSDoc typedefs and an overview for documentation generation.
  */
 (() => {
-	// Safety: if this file is ever loaded outside a Node docs build, do nothing.
-	if (
-		typeof process === "undefined" ||
-		!process.versions ||
-		!process.versions.node
-	)
-		return;
+    // Safety: if this file is ever loaded outside a Node docs build, do nothing.
+    if (typeof process === "undefined" || !process.versions || !process.versions.node)
+        return;
 
-	class TempETAViewModel {
-		onSettingsShown(_dialog) {
-			return undefined;
-		}
+    class TempETAViewModel {
+        onSettingsShown(_dialog) {
+            return undefined;
+        }
 
-		onSettingsHidden() {
-			return undefined;
-		}
+        onSettingsHidden() {
+            return undefined;
+        }
 
-		onDataUpdaterPluginMessage(_plugin, _msg) {
-			return undefined;
-		}
+        onDataUpdaterPluginMessage(_plugin, _msg) {
+            return undefined;
+        }
 
-		getHeaterLabel(_heaterId) {
-			return "";
-		}
+        getHeaterLabel(_heaterId) {
+            return "";
+        }
 
-		isETAVisible(_eta) {
-			return false;
-		}
+        isETAVisible(_eta) {
+            return false;
+        }
 
-		getProgressPercent(_heater) {
-			return 0;
-		}
-	}
+        getProgressPercent(_heater) {
+            return 0;
+        }
+    }
 
-	var docsRoot =
-		typeof global !== "undefined"
-			? global
-			: typeof window !== "undefined"
-				? window
-				: {};
-	docsRoot.TempETAViewModel = TempETAViewModel;
+    var docsRoot =
+        typeof global !== "undefined"
+            ? global
+            : typeof window !== "undefined"
+              ? window
+              : {};
+    docsRoot.TempETAViewModel = TempETAViewModel;
 })();
