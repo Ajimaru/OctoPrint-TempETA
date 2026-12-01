@@ -201,8 +201,6 @@ Developers can extend the plugin through:
 Enable the plugin's **Debug logging** setting for throttled diagnostic
 output (callback statistics, persist scheduling, cooldown fit decisions,
 settings snapshots) in `octoprint.log` — no logger reconfiguration needed.
-For live resource monitoring of a development instance, see
-`.development/monitor_octoprint_performance.sh`.
 
 ## Next Steps
 

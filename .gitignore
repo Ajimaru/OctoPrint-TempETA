@@ -42,11 +42,7 @@ out
 .notes/
 .ideas/
 .logs
-.development/
 .codacy/
-.venv-octoprint-*/
-.octoprint-master/
-.octoprint-devel/
 .cache/
 .claude/
 

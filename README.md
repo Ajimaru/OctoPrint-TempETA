@@ -394,9 +394,8 @@ Contributions welcome! Please:
 2. Create a feature branch: `git checkout -b wip/my-feature`
 3. Write tests for new features
 4. Submit a pull request
-5. For local development scripts (setup, restart helper, post-commit build hook, performance monitor), see [.development/README.md](.development/README.md).
-6. See [CONTRIBUTING.md](CONTRIBUTING.md) for detailed guidelines.
-7. Please follow our [Code of Conduct](CODE_OF_CONDUCT.md).
+5. See [CONTRIBUTING.md](CONTRIBUTING.md) for detailed guidelines.
+6. Please follow our [Code of Conduct](CODE_OF_CONDUCT.md).
 
 Note: `main` is protected on GitHub, so changes go through PRs.
 
@@ -415,7 +414,7 @@ Note: For logs and troubleshooting, enable "debug logging" in the plugin setting
 
 - **Original Request**: [Issue #469](https://github.com/OctoPrint/OctoPrint/issues/469) by [@CptanPanic](https://github.com/CptanPanic) (2014)
 - **Development**: Built following [OctoPrint Plugin Guidelines](https://docs.octoprint.org/en/main/plugins/index.html)
-- **Contributors**: See [AUTHORS.md](AUTHORS.md)
+- **Author and maintainer**: [Ajimaru](https://github.com/Ajimaru)
 
 ## 100% Badge Coverage
 

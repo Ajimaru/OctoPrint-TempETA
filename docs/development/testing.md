@@ -270,9 +270,6 @@ def profile_linear_eta():
     stats.print_stats(10)
 ```
 
-For live monitoring against a real OctoPrint instance, see
-`.development/monitor_octoprint_performance.sh`.
-
 ## Debugging Tests
 
 ### Run with Debugger
