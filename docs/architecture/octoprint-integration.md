@@ -208,8 +208,8 @@ __plugin_description__ = (
     "OctoPrint plugin to show estimated time remaining for printer heating"
 )
 __plugin_license__ = "AGPL-3.0-or-later"
-__plugin_version__ = VERSION  # from octoprint_temp_eta/_version.py
-__plugin_pythoncompat__ = ">=3.9,<4"
+__plugin_version__ = VERSION  # from the package metadata (pyproject.toml)
+__plugin_pythoncompat__ = ">=3.9,<3.16"
 __plugin_implementation__ = TempETAPlugin()
 
 __plugin_hooks__ = {
@@ -327,9 +327,6 @@ pip install -e .
 # Run OctoPrint
 octoprint serve --debug
 ```
-
-See [.development/README.md](https://github.com/Ajimaru/OctoPrint-TempETA/tree/main/.development)
-for the project's setup and restart helper scripts.
 
 ### Virtual Printer
 

@@ -89,7 +89,7 @@ closes in, which inflated the ETA — most visibly on heated beds.
 2. Returns `None` when already at/above target or when the window shows no
    meaningful heating (rise ≤ 0.2 °C).
 3. Returns `0.0` when the remaining delta is inside the convergence band
-   `ε = 0.5 °C` (an exponential never mathematically *reaches* its asymptote,
+   `ε = 0.5 °C` (an exponential never mathematically _reaches_ its asymptote,
    so "arrived" means "within ε").
 4. Estimates the asymptote (`_fit_asymptote`): for each of several candidate
    margins above the target it fits a line to `ln(T_inf - T)` over time via
@@ -109,7 +109,7 @@ closes in, which inflated the ETA — most visibly on heated beds.
    the asymptote.
 7. **Spike protection**: the estimate is compared against the linear one and
    the linear value is returned instead when the two disagree by more than
-   `EXP_SANITY_SLACK_S` (20 s) *and* by more than `EXP_SANITY_MAX_RATIO`
+   `EXP_SANITY_SLACK_S` (20 s) _and_ by more than `EXP_SANITY_MAX_RATIO`
    (2.0×) in either direction. The absolute slack keeps short ETAs from being
    rejected over a meaningless ratio; the ratio catches fits that are not
    describing the observed heating.
@@ -121,7 +121,7 @@ closes in, which inflated the ETA — most visibly on heated beds.
   the linear estimate plateaued around 30–36 s while the exponential one
   counted down 49.8 → 32.8 → 21.3 s.
 - **Needs more data** (≥ 6 samples spanning ≥ 5 s) and degrades to linear
-  when it can't get a trustworthy fit — the user always gets *some* estimate.
+  when it can't get a trustworthy fit — the user always gets _some_ estimate.
 
 ## Linear cooldown ETA
 
@@ -164,7 +164,7 @@ observed while the heater is off (see `_get_cooldown_ambient_c` in
 
 ## How the plugin drives the estimators
 
-The plugin (not the calculator) decides *when* an estimate is computed and
+The plugin (not the calculator) decides _when_ an estimate is computed and
 shown — see [Data flow](data-flow.md) for the full pipeline:
 
 - Heating samples are recorded only while a heater has an active target and
@@ -178,7 +178,7 @@ shown — see [Data flow](data-flow.md) for the full pipeline:
 
 ### Edge cases
 
-- **Target changes mid-heat**: history is *not* cleared; the window (10/30 s)
+- **Target changes mid-heat**: history is _not_ cleared; the window (10/30 s)
   ages the old ramp out quickly, and the persistence backoff schedule is
   reset (`target_change`) so fresh data is persisted soon.
 - **Stalled heating**: no temperature rise in the window → `None` → the UI

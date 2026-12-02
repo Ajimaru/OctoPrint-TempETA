@@ -4,7 +4,7 @@ This guide will help you set up a development environment for OctoPrint-TempETA.
 
 ## Prerequisites
 
-- Python 3.11 or higher
+- Python 3.9 to 3.15
 - Node.js 20 or higher (for documentation generation)
 - Git
 - A code editor (VS Code recommended)

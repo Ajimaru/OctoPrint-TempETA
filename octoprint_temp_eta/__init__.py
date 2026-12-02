@@ -14,6 +14,8 @@ import threading
 import time
 from collections import deque
 from collections.abc import Mapping, Sequence
+from importlib.metadata import PackageNotFoundError
+from importlib.metadata import version as _pkg_version
 from pathlib import Path
 from typing import Any, Optional, Protocol, runtime_checkable
 
@@ -29,9 +31,10 @@ _EXPECTED_ERRORS = (
     ValueError,
 )
 
+# Version lives in pyproject.toml; read it back from the package metadata.
 try:
-    from ._version import VERSION
-except ImportError:  # pragma: no cover - fallback if _version.py is missing
+    VERSION = _pkg_version("octoprint-temp-eta")
+except PackageNotFoundError:  # pragma: no cover - package not installed
     VERSION = "0.0.0+unknown"
 
 try:
@@ -2466,7 +2469,7 @@ __plugin_description__ = (
 )
 __plugin_license__ = "AGPL-3.0-or-later"
 __plugin_version__ = VERSION
-__plugin_pythoncompat__ = ">=3.9,<4"
+__plugin_pythoncompat__ = ">=3.9,<3.16"
 __plugin_implementation__ = TempETAPlugin()
 
 __plugin_hooks__ = {

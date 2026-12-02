@@ -6,7 +6,7 @@
 <!-- markdownlint-enable MD041 MD033-->
 
 [![License](https://img.shields.io/github/license/Ajimaru/OctoPrint-TempETA?style=flat-square&logo=gnu&logoColor=white)](https://github.com/Ajimaru/OctoPrint-TempETA#license)
-[![Python](https://img.shields.io/badge/python-3.9%2B-blue.svg?style=flat-square&logo=python&logoColor=white)](https://python.org)
+[![Python](https://img.shields.io/badge/python-3.9--3.15-blue.svg?style=flat-square&logo=python&logoColor=white)](https://python.org)
 [![OctoPrint](https://img.shields.io/badge/OctoPrint-1.10.2%2B-blue.svg?style=flat-square&logo=octoprint&logoColor=white)](https://octoprint.org)
 [![Latest Release](https://img.shields.io/github/v/release/Ajimaru/OctoPrint-TempETA?sort=semver&style=flat-square&logo=github&logoColor=white)](https://github.com/Ajimaru/OctoPrint-TempETA/releases/latest)
 ![Downloads](https://img.shields.io/github/downloads/Ajimaru/OctoPrint-TempETA/total.svg?style=flat-square&logo=github&logoColor=white)
@@ -394,9 +394,8 @@ Contributions welcome! Please:
 2. Create a feature branch: `git checkout -b wip/my-feature`
 3. Write tests for new features
 4. Submit a pull request
-5. For local development scripts (setup, restart helper, post-commit build hook, performance monitor), see [.development/README.md](.development/README.md).
-6. See [CONTRIBUTING.md](CONTRIBUTING.md) for detailed guidelines.
-7. Please follow our [Code of Conduct](CODE_OF_CONDUCT.md).
+5. See [CONTRIBUTING.md](CONTRIBUTING.md) for detailed guidelines.
+6. Please follow our [Code of Conduct](CODE_OF_CONDUCT.md).
 
 Note: `main` is protected on GitHub, so changes go through PRs.
 
@@ -415,7 +414,7 @@ Note: For logs and troubleshooting, enable "debug logging" in the plugin setting
 
 - **Original Request**: [Issue #469](https://github.com/OctoPrint/OctoPrint/issues/469) by [@CptanPanic](https://github.com/CptanPanic) (2014)
 - **Development**: Built following [OctoPrint Plugin Guidelines](https://docs.octoprint.org/en/main/plugins/index.html)
-- **Contributors**: See [AUTHORS.md](AUTHORS.md)
+- **Author and maintainer**: [Ajimaru](https://github.com/Ajimaru)
 
 ## 100% Badge Coverage
 
@@ -429,7 +428,6 @@ Summary: this project exposes many status and quality badges (CI, linting, cover
 
 ![Build Status](https://img.shields.io/github/actions/workflow/status/Ajimaru/OctoPrint-TempETA/ci.yml?style=flat-square&logo=githubactions&logoColor=white)
 [![CI](https://github.com/Ajimaru/OctoPrint-TempETA/actions/workflows/ci.yml/badge.svg?branch=main&style=flat-square)](https://github.com/Ajimaru/OctoPrint-TempETA/actions/workflows/ci.yml?query=branch%3Amain)
-[![i18n](https://github.com/Ajimaru/OctoPrint-TempETA/actions/workflows/i18n.yml/badge.svg?branch=main&style=flat-square)](https://github.com/Ajimaru/OctoPrint-TempETA/actions/workflows/i18n.yml?query=branch%3Amain)
 [![Docs](https://github.com/Ajimaru/OctoPrint-TempETA/actions/workflows/docs.yml/badge.svg?branch=main&style=flat-square)](https://github.com/Ajimaru/OctoPrint-TempETA/actions/workflows/docs.yml?query=branch%3Amain)
 
 ### 🧪 2. Code Quality & Formatting
@@ -453,7 +451,7 @@ Summary: this project exposes many status and quality badges (CI, linting, cover
 [![Latest Release](https://img.shields.io/github/v/release/Ajimaru/OctoPrint-TempETA?sort=semver&style=flat-square&logo=github&logoColor=white)](https://github.com/Ajimaru/OctoPrint-TempETA/releases/latest)
 ![Downloads](https://img.shields.io/github/downloads/Ajimaru/OctoPrint-TempETA/total.svg?style=flat-square&logo=github&logoColor=white)
 [![Pre‑Release](https://img.shields.io/github/v/release/Ajimaru/OctoPrint-TempETA?include_prereleases&label=pre-release&style=flat-square&logo=github&logoColor=white)](https://github.com/Ajimaru/OctoPrint-TempETA/releases)
-[![Python](https://img.shields.io/badge/python-3.9%2B-blue.svg?style=flat-square&logo=python&logoColor=white)](https://python.org)
+[![Python](https://img.shields.io/badge/python-3.9--3.15-blue.svg?style=flat-square&logo=python&logoColor=white)](https://python.org)
 [![OctoPrint](https://img.shields.io/badge/OctoPrint-1.10.2%2B-blue.svg?style=flat-square&logo=octoprint&logoColor=white)](https://octoprint.org)
 [![Maintenance](https://img.shields.io/maintenance/yes/2026?style=flat-square&logo=github&logoColor=white)](https://github.com/Ajimaru/OctoPrint-TempETA/graphs/commit-activity)
 

@@ -21,7 +21,7 @@ See [Getting Started](../getting-started.md) for full instructions.
 ## Workflow
 
 1. **Branch**: `feature/<name>`, `fix/<issue>-<desc>`, `docs/<name>`, `refactor/<name>`, `test/<name>`
-2. **Code**: 4-space indent, English only, docstrings on public APIs, comments explain *why*
+2. **Code**: 4-space indent, English only, docstrings on public APIs, comments explain _why_
 3. **Test**: `pytest` (add tests for new code, target ≥70% coverage)
 4. **Lint**: `pre-commit run --all-files`
 5. **Commit**: Conventional Commits (`feat:`, `fix:`, `docs:`, `style:`, `refactor:`, `test:`, `chore:`)
@@ -103,7 +103,7 @@ mkdocs serve   # local preview
 
 ## License
 
-Contributions are licensed under AGPLv3. Contributors are listed in [AUTHORS.md](https://github.com/Ajimaru/OctoPrint-TempETA/blob/main/AUTHORS.md).
+Contributions are licensed under AGPLv3.
 
 ## Next Steps
 

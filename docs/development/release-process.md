@@ -36,9 +36,8 @@ Examples:
 
 Update version in:
 
-1. `pyproject.toml`: set `version = "0.8.0"`
-2. `octoprint_temp_eta/_version.py`: set `VERSION = "0.8.0"`
-3. `package.json` (if changed): set `"version": "0.8.0"`
+1. `pyproject.toml`: set `version = "0.8.0"` (the only version source)
+2. `package.json` (if changed): set `"version": "0.8.0"`
 
 ### 3. Update CHANGELOG
 
@@ -48,25 +47,31 @@ Add release notes to `CHANGELOG.md`:
 ## [0.8.0] - 2024-01-15
 
 ### Added
+
 - Exponential ETA algorithm
 - MQTT retain option
 - German translations
 
 ### Changed
+
 - Improved ETA accuracy near target
 - Updated UI for better contrast
 
 ### Fixed
+
 - ETA calculation for cooling
 - MQTT reconnection logic
 
 ### Deprecated
+
 - Old settings format (migration automatic)
 
 ### Removed
+
 - Python 3.10 support
 
 ### Security
+
 - Updated a dependency to address CVE-XXXX-XXXX
 ```
 
@@ -74,7 +79,7 @@ Add release notes to `CHANGELOG.md`:
 
 ```bash
 git checkout -b release/v0.8.0
-git add pyproject.toml octoprint_temp_eta/_version.py package.json CHANGELOG.md
+git add pyproject.toml package.json CHANGELOG.md
 git commit -m "Bump version to 0.8.0"
 git push origin release/v0.8.0
 ```
@@ -189,7 +194,7 @@ When ready, release as `v0.8.0` (without rc suffix)
 
 ## Automated Release
 
-The project uses GitHub Actions for automated releases. Keep the version bump consistent across `pyproject.toml` and `octoprint_temp_eta/_version.py`; update `package.json` only if its published metadata changes.
+The project uses GitHub Actions for automated releases. The version lives only in `pyproject.toml`; update `package.json` only if its published metadata changes.
 
 `.github/workflows/release.yml`:
 
@@ -199,7 +204,7 @@ name: Release
 on:
   push:
     tags:
-      - 'v*'
+      - "v*"
 
 jobs:
   release:
@@ -210,7 +215,7 @@ jobs:
       - name: Set up Python
         uses: actions/setup-python@v5
         with:
-          python-version: '3.11'
+          python-version: "3.11"
 
       - name: Install build tools
         run: |
@@ -380,24 +385,30 @@ See [SECURITY.md](https://github.com/Ajimaru/OctoPrint-TempETA/blob/main/SECURIT
 Brief overview of major changes.
 
 ### Added
+
 - New feature 1
 - New feature 2
 
 ### Changed
+
 - Improvement 1
 - Improvement 2
 
 ### Fixed
+
 - Bug fix 1
 - Bug fix 2
 
 ### Deprecated
+
 - Old API 1 (use X instead)
 
 ### Removed
+
 - Dropped support for Python 3.10
 
 ### Security
+
 - Fixed vulnerability CVE-XXXX-XXXX
 
 ### Upgrade Notes
