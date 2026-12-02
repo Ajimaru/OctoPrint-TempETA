@@ -108,7 +108,7 @@ git push origin v0.8.0
 
 ### 8. Verify GitHub Release
 
-Pushing the tag triggers the release workflow in `.github/workflows/release.yml`, which automatically:
+Pushing the tag triggers the release workflow in `.github/workflows/release.yaml`, which automatically:
 
 - builds the wheel and sdist
 - creates the versioned and `latest` zip assets
@@ -196,7 +196,7 @@ When ready, release as `v0.8.0` (without rc suffix)
 
 The project uses GitHub Actions for automated releases. The version lives only in `pyproject.toml`; update `package.json` only if its published metadata changes.
 
-`.github/workflows/release.yml`:
+`.github/workflows/release.yaml`:
 
 ```yaml
 name: Release
