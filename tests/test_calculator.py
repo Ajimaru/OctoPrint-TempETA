@@ -1,4 +1,3 @@
-# flake8: noqa
 # pylint: disable=line-too-long
 """Unit tests for the calculator module."""
 

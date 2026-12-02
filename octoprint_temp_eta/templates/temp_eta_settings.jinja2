@@ -7,33 +7,41 @@
          data-msg-min="{{ _('Please enter a value of at least {min}.') }}"
          data-msg-max="{{ _('Please enter a value of at most {max}.') }}"
          data-msg-range="{{ _('Please enter a value between {min} and {max}.') }}"
-         data-msg-fix="{{ _('Please fix the highlighted settings values before saving.') }}"></div>
+         data-msg-fix="{{ _('Please fix the highlighted settings values before saving.') }}">
+    </div>
     <fieldset>
         <legend>{{ _("Temperature ETA Settings") }}</legend>
         <ul class="nav nav-tabs" id="temp_eta_settings_tabs">
             <li class="active">
-                <a href="#temp_eta_settings_tab_shared" data-toggle="tab">{{ _("General") }}</a>
+                <a href="#temp_eta_settings_tab_shared"
+                   data-toggle="tab">{{ _("General") }}</a>
             </li>
             <li>
-                <a href="#temp_eta_settings_tab_heating" data-toggle="tab">{{ _("Heating ETA") }}</a>
+                <a href="#temp_eta_settings_tab_heating"
+                   data-toggle="tab">{{ _("Heating ETA") }}</a>
             </li>
             <li>
-                <a href="#temp_eta_settings_tab_cooldown" data-toggle="tab">{{ _("Cool-down ETA") }}</a>
+                <a href="#temp_eta_settings_tab_cooldown"
+                   data-toggle="tab">{{ _("Cool-down ETA") }}</a>
             </li>
             <li>
-                <a href="#temp_eta_settings_tab_mqtt" data-toggle="tab">{{ _("MQTT") }}</a>
+                <a href="#temp_eta_settings_tab_mqtt"
+                   data-toggle="tab">{{ _("MQTT") }}</a>
             </li>
             <li>
-                <a href="#temp_eta_settings_tab_maintenance" data-toggle="tab">{{ _("Maintenance") }}</a>
+                <a href="#temp_eta_settings_tab_maintenance"
+                   data-toggle="tab">{{ _("Maintenance") }}</a>
             </li>
             <li>
-                <a href="#temp_eta_settings_tab_help" data-toggle="tab">{{ _("Help") }}</a>
+                <a href="#temp_eta_settings_tab_help"
+                   data-toggle="tab">{{ _("Help") }}</a>
             </li>
         </ul>
         <div class="tab-content">
             <div class="tab-pane" id="temp_eta_settings_tab_heating">
                 <div class="control-group">
-                    <label class="control-label" for="temp_eta_enable_heating_eta">{{ _("Enable heating ETA") }}</label>
+                    <label class="control-label"
+                           for="temp_eta_enable_heating_eta">{{ _("Enable heating ETA") }}</label>
                     <div class="controls">
                         <input type="checkbox"
                                id="temp_eta_enable_heating_eta"
@@ -58,7 +66,8 @@
                     </div>
                 </div>
                 <div class="control-group">
-                    <label class="control-label" for="temp_eta_threshold_unit">{{ _("Threshold unit") }}</label>
+                    <label class="control-label"
+                           for="temp_eta_threshold_unit">{{ _("Threshold unit") }}</label>
                     <div class="controls">
                         <select class="input-xlarge"
                                 id="temp_eta_threshold_unit"
@@ -74,7 +83,8 @@
                 </div>
                 <!-- Algorithm Selection -->
                 <div class="control-group">
-                    <label class="control-label" for="temp_eta_algorithm">{{ _("Calculation Algorithm") }}</label>
+                    <label class="control-label"
+                           for="temp_eta_algorithm">{{ _("Calculation Algorithm") }}</label>
                     <div class="controls">
                         <select class="input-xlarge"
                                 id="temp_eta_algorithm"
@@ -91,7 +101,8 @@
             <div class="tab-pane active" id="temp_eta_settings_tab_shared">
                 <!-- Enable/Disable Plugin -->
                 <div class="control-group">
-                    <label class="control-label" for="temp_eta_enabled">{{ _("Enable Temperature ETA") }}</label>
+                    <label class="control-label"
+                           for="temp_eta_enabled">{{ _("Enable Temperature ETA") }}</label>
                     <div class="controls">
                         <input type="checkbox"
                                id="temp_eta_enabled"
@@ -100,7 +111,8 @@
                     </div>
                 </div>
                 <div class="control-group">
-                    <label class="control-label" for="temp_eta_suppress_while_printing">{{ _("Hide ETA while printing") }}</label>
+                    <label class="control-label"
+                           for="temp_eta_suppress_while_printing">{{ _("Hide ETA while printing") }}</label>
                     <div class="controls">
                         <input type="checkbox"
                                id="temp_eta_suppress_while_printing"
@@ -111,7 +123,8 @@
                     </div>
                 </div>
                 <div class="control-group">
-                    <label class="control-label" for="temp_eta_show_in_sidebar">{{ _("Show in sidebar") }}</label>
+                    <label class="control-label"
+                           for="temp_eta_show_in_sidebar">{{ _("Show in sidebar") }}</label>
                     <div class="controls">
                         <input type="checkbox"
                                id="temp_eta_show_in_sidebar"
@@ -120,7 +133,8 @@
                     </div>
                 </div>
                 <div class="control-group">
-                    <label class="control-label" for="temp_eta_show_in_navbar">{{ _("Show in navbar") }}</label>
+                    <label class="control-label"
+                           for="temp_eta_show_in_navbar">{{ _("Show in navbar") }}</label>
                     <div class="controls">
                         <input type="checkbox"
                                id="temp_eta_show_in_navbar"
@@ -129,7 +143,8 @@
                     </div>
                 </div>
                 <div class="control-group">
-                    <label class="control-label" for="temp_eta_show_in_tab">{{ _("Show in tab") }}</label>
+                    <label class="control-label"
+                           for="temp_eta_show_in_tab">{{ _("Show in tab") }}</label>
                     <div class="controls">
                         <input type="checkbox"
                                id="temp_eta_show_in_tab"
@@ -138,7 +153,8 @@
                     </div>
                 </div>
                 <div class="control-group">
-                    <label class="control-label" for="temp_eta_show_progress_bars">{{ _("Show progress bars") }}</label>
+                    <label class="control-label"
+                           for="temp_eta_show_progress_bars">{{ _("Show progress bars") }}</label>
                     <div class="controls">
                         <input type="checkbox"
                                id="temp_eta_show_progress_bars"
@@ -147,7 +163,8 @@
                     </div>
                 </div>
                 <div class="control-group">
-                    <label class="control-label" for="temp_eta_show_historical_graph">{{ _("Show historical graph") }}</label>
+                    <label class="control-label"
+                           for="temp_eta_show_historical_graph">{{ _("Show historical graph") }}</label>
                     <div class="controls">
                         <input type="checkbox"
                                id="temp_eta_show_historical_graph"
@@ -156,7 +173,8 @@
                     </div>
                 </div>
                 <div class="control-group">
-                    <label class="control-label" for="temp_eta_hist_graph_window">{{ _("Historical graph window (seconds)") }}</label>
+                    <label class="control-label"
+                           for="temp_eta_hist_graph_window">{{ _("Historical graph window (seconds)") }}</label>
                     <div class="controls">
                         <input type="number"
                                class="input-small"
@@ -169,7 +187,8 @@
                     </div>
                 </div>
                 <div class="control-group">
-                    <label class="control-label" for="temp_eta_temp_display">{{ _("Temperature display") }}</label>
+                    <label class="control-label"
+                           for="temp_eta_temp_display">{{ _("Temperature display") }}</label>
                     <div class="controls">
                         <select class="input-xlarge"
                                 id="temp_eta_temp_display"
@@ -189,7 +208,8 @@
                 <div class="temp-eta-settings-group">
                     <h4>{{ _("Status colors") }}</h4>
                     <div class="control-group">
-                        <label class="control-label" for="temp_eta_color_mode">{{ _("Color mode") }}</label>
+                        <label class="control-label"
+                               for="temp_eta_color_mode">{{ _("Color mode") }}</label>
                         <div class="controls">
                             <select class="input-xlarge"
                                     id="temp_eta_color_mode"
@@ -203,7 +223,8 @@
                         </div>
                     </div>
                     <div class="control-group">
-                        <label class="control-label" for="temp_eta_color_heating">{{ _("Heating color") }}</label>
+                        <label class="control-label"
+                               for="temp_eta_color_heating">{{ _("Heating color") }}</label>
                         <div class="controls">
                             <input type="color"
                                    id="temp_eta_color_heating"
@@ -216,7 +237,8 @@
                         </div>
                     </div>
                     <div class="control-group">
-                        <label class="control-label" for="temp_eta_color_cooling">{{ _("Cooling color") }}</label>
+                        <label class="control-label"
+                               for="temp_eta_color_cooling">{{ _("Cooling color") }}</label>
                         <div class="controls">
                             <input type="color"
                                    id="temp_eta_color_cooling"
@@ -229,7 +251,8 @@
                         </div>
                     </div>
                     <div class="control-group">
-                        <label class="control-label" for="temp_eta_color_idle">{{ _("Idle color") }}</label>
+                        <label class="control-label"
+                               for="temp_eta_color_idle">{{ _("Idle color") }}</label>
                         <div class="controls">
                             <input type="color"
                                    id="temp_eta_color_idle"
@@ -249,7 +272,8 @@
                     <h4>{{ _("Update & Logging") }}</h4>
                     <!-- Update Interval -->
                     <div class="control-group">
-                        <label class="control-label" for="temp_eta_update_interval">{{ _("Update Interval (seconds)") }}</label>
+                        <label class="control-label"
+                               for="temp_eta_update_interval">{{ _("Update Interval (seconds)") }}</label>
                         <div class="controls">
                             <input type="number"
                                    class="input-small"
@@ -263,7 +287,8 @@
                     </div>
                     <!-- History Size -->
                     <div class="control-group">
-                        <label class="control-label" for="temp_eta_history_size">{{ _("Temperature History Size") }}</label>
+                        <label class="control-label"
+                               for="temp_eta_history_size">{{ _("Temperature History Size") }}</label>
                         <div class="controls">
                             <input type="number"
                                    class="input-small"
@@ -277,7 +302,8 @@
                     </div>
                     <!-- Debug Logging -->
                     <div class="control-group">
-                        <label class="control-label" for="temp_eta_debug_logging">{{ _("Enable debug logging") }}</label>
+                        <label class="control-label"
+                               for="temp_eta_debug_logging">{{ _("Enable debug logging") }}</label>
                         <div class="controls">
                             <input type="checkbox"
                                    id="temp_eta_debug_logging"
@@ -292,7 +318,8 @@
                 <div class="temp-eta-settings-group">
                     <h4>{{ _("Sound alerts") }}</h4>
                     <div class="control-group">
-                        <label class="control-label" for="temp_eta_sound_enabled">{{ _("Enable sound alerts") }}</label>
+                        <label class="control-label"
+                               for="temp_eta_sound_enabled">{{ _("Enable sound alerts") }}</label>
                         <div class="controls">
                             <input type="checkbox"
                                    id="temp_eta_sound_enabled"
@@ -319,7 +346,8 @@
                         </div>
                     </div>
                     <div class="control-group">
-                        <label class="control-label" for="temp_eta_sound_volume">{{ _("Volume") }}</label>
+                        <label class="control-label"
+                               for="temp_eta_sound_volume">{{ _("Volume") }}</label>
                         <div class="controls">
                             <input type="range"
                                    id="temp_eta_sound_volume"
@@ -333,7 +361,8 @@
                         </div>
                     </div>
                     <div class="control-group">
-                        <label class="control-label" for="temp_eta_sound_min_interval_s">{{ _("Minimum interval (seconds)") }}</label>
+                        <label class="control-label"
+                               for="temp_eta_sound_min_interval_s">{{ _("Minimum interval (seconds)") }}</label>
                         <div class="controls">
                             <input type="number"
                                    class="input-small"
@@ -366,7 +395,8 @@
                 <div class="temp-eta-settings-group">
                     <h4>{{ _("Browser notifications") }}</h4>
                     <div class="control-group">
-                        <label class="control-label" for="temp_eta_notification_enabled">{{ _("Enable browser notifications") }}</label>
+                        <label class="control-label"
+                               for="temp_eta_notification_enabled">{{ _("Enable browser notifications") }}</label>
                         <div class="controls">
                             <input type="checkbox"
                                    id="temp_eta_notification_enabled"
@@ -391,7 +421,8 @@
                         </div>
                     </div>
                     <div class="control-group">
-                        <label class="control-label" for="temp_eta_notification_timeout_s">{{ _("Timeout (seconds)") }}</label>
+                        <label class="control-label"
+                               for="temp_eta_notification_timeout_s">{{ _("Timeout (seconds)") }}</label>
                         <div class="controls">
                             <input type="number"
                                    class="input-small"
@@ -404,7 +435,8 @@
                         </div>
                     </div>
                     <div class="control-group">
-                        <label class="control-label" for="temp_eta_notification_min_interval_s">{{ _("Minimum interval (seconds)") }}</label>
+                        <label class="control-label"
+                               for="temp_eta_notification_min_interval_s">{{ _("Minimum interval (seconds)") }}</label>
                         <div class="controls">
                             <input type="number"
                                    class="input-small"
@@ -431,7 +463,8 @@
             </div>
             <div class="tab-pane" id="temp_eta_settings_tab_cooldown">
                 <div class="control-group">
-                    <label class="control-label" for="temp_eta_enable_cooldown_eta">{{ _("Enable cool-down ETA") }}</label>
+                    <label class="control-label"
+                           for="temp_eta_enable_cooldown_eta">{{ _("Enable cool-down ETA") }}</label>
                     <div class="controls">
                         <input type="checkbox"
                                id="temp_eta_enable_cooldown_eta"
@@ -440,7 +473,8 @@
                     </div>
                 </div>
                 <div class="control-group">
-                    <label class="control-label" for="temp_eta_cooldown_mode">{{ _("Cool-down mode") }}</label>
+                    <label class="control-label"
+                           for="temp_eta_cooldown_mode">{{ _("Cool-down mode") }}</label>
                     <div class="controls">
                         <select class="input-xlarge"
                                 id="temp_eta_cooldown_mode"
@@ -454,7 +488,8 @@
                     </div>
                 </div>
                 <div class="control-group">
-                    <label class="control-label" for="temp_eta_cooldown_target_tool0">{{ _("Cool-down target (tool0)") }}</label>
+                    <label class="control-label"
+                           for="temp_eta_cooldown_target_tool0">{{ _("Cool-down target (tool0)") }}</label>
                     <div class="controls">
                         <input type="number"
                                class="input-small"
@@ -467,7 +502,8 @@
                     </div>
                 </div>
                 <div class="control-group">
-                    <label class="control-label" for="temp_eta_cooldown_target_bed">{{ _("Cool-down target (bed)") }}</label>
+                    <label class="control-label"
+                           for="temp_eta_cooldown_target_bed">{{ _("Cool-down target (bed)") }}</label>
                     <div class="controls">
                         <input type="number"
                                class="input-small"
@@ -480,7 +516,8 @@
                     </div>
                 </div>
                 <div class="control-group">
-                    <label class="control-label" for="temp_eta_cooldown_target_chamber">{{ _("Cool-down target (chamber)") }}</label>
+                    <label class="control-label"
+                           for="temp_eta_cooldown_target_chamber">{{ _("Cool-down target (chamber)") }}</label>
                     <div class="controls">
                         <input type="number"
                                class="input-small"
@@ -493,7 +530,8 @@
                     </div>
                 </div>
                 <div class="control-group">
-                    <label class="control-label" for="temp_eta_cooldown_ambient_temp">{{ _("Ambient temperature (optional)") }}</label>
+                    <label class="control-label"
+                           for="temp_eta_cooldown_ambient_temp">{{ _("Ambient temperature (optional)") }}</label>
                     <div class="controls">
                         <input type="number"
                                class="input-small"
@@ -507,7 +545,8 @@
                     </div>
                 </div>
                 <div class="control-group">
-                    <label class="control-label" for="temp_eta_cooldown_hysteresis_c">{{ _("Cool-down hysteresis (°C)") }}</label>
+                    <label class="control-label"
+                           for="temp_eta_cooldown_hysteresis_c">{{ _("Cool-down hysteresis (°C)") }}</label>
                     <div class="controls">
                         <input type="number"
                                class="input-small"
@@ -522,7 +561,8 @@
                     </div>
                 </div>
                 <div class="control-group">
-                    <label class="control-label" for="temp_eta_cooldown_fit_window_seconds">
+                    <label class="control-label"
+                           for="temp_eta_cooldown_fit_window_seconds">
                         {{ _("Cool-down fit window (seconds)") }}
                     </label>
                     <div class="controls">
@@ -540,16 +580,19 @@
             <div class="tab-pane" id="temp_eta_settings_tab_mqtt">
                 {% set mqtt_id = "temp_eta" %}
                 {% set mqtt_texts = {
-                                    "description": _("The heat-up and cool-down ETA per heater and its state changes. Needs Temperature ETA to be on (General)."),
-                                    "interval": _("Per heater, 0.1 to 60 s. State changes go out at once."),
-                                    "discovery": _("with ETA, state, temperature and target per heater.")
-                                } %}
-                <div data-bind="with: mqtt">{% include "temp_eta_mqtt_tab.jinja2" %}</div>
+                    "description": _("The heat-up and cool-down ETA per heater and its state changes. Needs Temperature ETA to be on (General)."),
+                    "interval": _("Per heater, 0.1 to 60 s. State changes go out at once."),
+                    "discovery": _("with ETA, state, temperature and target per heater.")
+                } %}
+                <div data-bind="with: mqtt">
+                    {% include "temp_eta_mqtt_tab.jinja2" %}
+                </div>
             </div>
             <div class="tab-pane" id="temp_eta_settings_tab_maintenance">
                 <!-- Reset Profile History -->
                 <div class="control-group">
-                    <label class="control-label" for="temp_eta_reset_profile_history">{{ _("Reset profile history") }}</label>
+                    <label class="control-label"
+                           for="temp_eta_reset_profile_history">{{ _("Reset profile history") }}</label>
                     <div class="controls">
                         <button type="button"
                                 class="btn btn-danger"
@@ -572,7 +615,8 @@
                 </div>
                 <!-- Restore Defaults -->
                 <div class="control-group">
-                    <label class="control-label" for="temp_eta_restore_defaults">{{ _("Restore defaults") }}</label>
+                    <label class="control-label"
+                           for="temp_eta_restore_defaults">{{ _("Restore defaults") }}</label>
                     <div class="controls">
                         <button type="button"
                                 class="btn btn-warning"

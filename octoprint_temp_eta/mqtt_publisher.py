@@ -1,4 +1,3 @@
-# flake8: noqa
 # pylint: disable=line-too-long
 """MQTT publisher for Temperature ETA plugin.
 
@@ -212,8 +211,7 @@ class MqttPublisher:
                 cleanTopic(settings.get("mqtt_base_topic"), DEFAULT_BASE_TOPIC),
                 str(settings.get("mqtt_instance_name") or "").strip(),
                 append=bool(settings.get("mqtt_append_instance", True)),
-                prefix=str(settings.get("mqtt_discovery_prefix") or "")
-                or DEFAULT_PREFIX,
+                prefix=str(settings.get("mqtt_discovery_prefix") or "") or DEFAULT_PREFIX,
                 discovery=bool(settings.get("mqtt_discovery_enabled", False)),
             )
             self._qos = coerceInt(settings.get("mqtt_qos"), 0, 0, 2)

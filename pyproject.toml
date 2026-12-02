@@ -63,10 +63,7 @@ Issues = "https://github.com/Ajimaru/OctoPrint-TempETA/issues"
 develop = [
     "pytest>=7,<10",
     "pytest-cov",
-    "pre-commit>=3,<5",
-    "black>=24.0.0",
-    "isort>=5,<10",
-    "flake8>=7.0.0",
+    "pre-commit",
     "Babel>=2,<3",
     "polib>=1.2,<2"
 ]

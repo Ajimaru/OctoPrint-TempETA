@@ -173,10 +173,7 @@ Developers can extend the plugin through:
 ### Development
 
 - pytest 7+
-- pre-commit 3+
-- black 24+
-- isort 5+
-- flake8 7+
+- pre-commit (runs isort, ruff, djlint, prettier, codespell and lessc)
 
 ### Documentation
 

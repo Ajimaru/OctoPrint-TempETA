@@ -441,9 +441,7 @@ def test_publish_no_state_event_when_unchanged(
 def _state_events(fake_publish: Mock, heater: str = "bed") -> list[dict]:
     """Return the payloads of all state_change events for a heater."""
     topic = f"octoprint/temp_eta/{heater}/state_change"
-    return [
-        call.args[1] for call in fake_publish.call_args_list if call.args[0] == topic
-    ]
+    return [call.args[1] for call in fake_publish.call_args_list if call.args[0] == topic]
 
 
 def test_state_holds_heating_until_target_is_reached(
@@ -656,9 +654,7 @@ def test_discovery_without_an_instance_keeps_the_old_ids(
 ) -> None:
     """Without an instance name the ids stay temp_eta_octoprint_*."""
     _connect(publisher, fake_publish, broker, mqtt_discovery_enabled=True)
-    assert "homeassistant/sensor/temp_eta_octoprint/bed_state/config" in _configs(
-        broker
-    )
+    assert "homeassistant/sensor/temp_eta_octoprint/bed_state/config" in _configs(broker)
 
 
 def test_turning_discovery_off_clears_the_configs(

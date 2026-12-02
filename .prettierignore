@@ -1,3 +1,12 @@
-# Shared with SpoolManagerExtended and MaintenanceManagerProPlus; kept
-# byte-identical there, so it is not reformatted here.
-octoprint_temp_eta/static/js/temp_eta-mqtt.js
+# Same scope as the prettier hook in .pre-commit-config.yaml.
+*.md
+*.css
+*.min.js
+**/package.json
+**/package-lock.json
+**/translations/
+**/vendor/
+docs/
+scripts/
+archive/
+3rdPartySoftware/

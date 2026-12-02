@@ -79,17 +79,11 @@ pre-commit run --all-files
 
 This project follows:
 
-- **Black** for code formatting (120 char line length)
+- **Ruff** for formatting and linting (90 char line length)
 - **isort** for import sorting
-- **flake8** for linting
 - **4 spaces** for indentation (no tabs)
 
-Format code:
-
-```bash
-black octoprint_temp_eta tests
-isort octoprint_temp_eta tests
-```
+The pre-commit hooks above apply all of them.
 
 ## Build Documentation
 
