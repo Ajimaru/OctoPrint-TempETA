@@ -428,7 +428,6 @@ Summary: this project exposes many status and quality badges (CI, linting, cover
 
 ![Build Status](https://img.shields.io/github/actions/workflow/status/Ajimaru/OctoPrint-TempETA/ci.yml?style=flat-square&logo=githubactions&logoColor=white)
 [![CI](https://github.com/Ajimaru/OctoPrint-TempETA/actions/workflows/ci.yml/badge.svg?branch=main&style=flat-square)](https://github.com/Ajimaru/OctoPrint-TempETA/actions/workflows/ci.yml?query=branch%3Amain)
-[![i18n](https://github.com/Ajimaru/OctoPrint-TempETA/actions/workflows/i18n.yml/badge.svg?branch=main&style=flat-square)](https://github.com/Ajimaru/OctoPrint-TempETA/actions/workflows/i18n.yml?query=branch%3Amain)
 [![Docs](https://github.com/Ajimaru/OctoPrint-TempETA/actions/workflows/docs.yml/badge.svg?branch=main&style=flat-square)](https://github.com/Ajimaru/OctoPrint-TempETA/actions/workflows/docs.yml?query=branch%3Amain)
 
 ### 🧪 2. Code Quality & Formatting
