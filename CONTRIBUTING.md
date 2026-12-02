@@ -42,7 +42,7 @@ python -m pip install -e ".[develop]"
 
 Notes:
 
-- The plugin runtime and development environment target Python 3.9+.
+- The plugin runtime and development environment target Python 3.9 to 3.15.
 - Install tooling directly from project metadata with `python -m pip install -e ".[develop]"`.
 - If you downloaded the repo as a ZIP, executable bits may be missing on scripts. Restore them with `chmod +x scripts/*.sh` if needed.
 

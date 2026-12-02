@@ -2469,7 +2469,7 @@ __plugin_description__ = (
 )
 __plugin_license__ = "AGPL-3.0-or-later"
 __plugin_version__ = VERSION
-__plugin_pythoncompat__ = ">=3.9,<4"
+__plugin_pythoncompat__ = ">=3.9,<3.16"
 __plugin_implementation__ = TempETAPlugin()
 
 __plugin_hooks__ = {

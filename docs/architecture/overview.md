@@ -166,7 +166,7 @@ Developers can extend the plugin through:
 
 ### Runtime
 
-- Python 3.9+
+- Python 3.9 to 3.15
 - OctoPrint 1.10.2+
 - OctoPrint-MQTT plugin (soft requirement, installed separately; needed only for the opt-in MQTT publishing feature)
 

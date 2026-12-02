@@ -39,7 +39,7 @@ compatibility:
   octoprint:
     - 1.10.2
 
-  python: ">=3.9,<4"
+  python: ">=3.9,<3.16"
 ---
 
 ## Temperature ETA Plugin for OctoPrint

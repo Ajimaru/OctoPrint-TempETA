@@ -25,7 +25,7 @@ OctoPrint-TempETA is an OctoPrint plugin that displays real-time estimated time 
 
 ## Technology Stack
 
-- **Backend**: Python 3.9+ with OctoPrint plugin framework
+- **Backend**: Python 3.9 to 3.15 with OctoPrint plugin framework
 - **Frontend**: JavaScript with Knockout.js
 - **Communication**: MQTT (optional)
 - **Build**: setuptools, pytest
