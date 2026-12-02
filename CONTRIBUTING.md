@@ -54,43 +54,20 @@ pytest
 
 ## Pre-commit (formatting & linting)
 
-We use `pre-commit` to enforce consistent formatting and basic quality checks.
-
-```bash
-pre-commit run --hook-stage manual --all-files
-```
-
-Install hooks once per clone if you want them to run automatically on commit:
+The pre-commit hooks (isort and Ruff for Python, djLint for templates, Prettier
+for JS, LESS, JSON and YAML, plus codespell, ShellCheck and lessc) format and
+check the code on every commit; CI runs the same hooks. Install them once per
+clone:
 
 ```bash
 pre-commit install
 ```
 
-## Pre-commit & Committing
-
-We use `pre-commit` to enforce formatting, linting, and documentation generation. To avoid broken commits in CI, follow these guidelines:
-
-- Install pre-commit hooks locally once per clone:
-
-```bash
-pre-commit install
-```
-
-- Run all checks locally before pushing:
+Run all checks before pushing:
 
 ```bash
 pre-commit run --all-files
 ```
-
-- CI runs the same `pre-commit` checks and `fail_fast` is enabled in the repository configuration. If a hook fails, fix the issues and re-run the checks — the commit should not be forced when hooks are failing.
-
-- The JavaScript docs generator hook (`jsdoc-gen`) runs inside a node-based hook environment and installs `jsdoc-to-markdown` automatically. If you run the generator manually, you can also install it locally:
-
-```bash
-npm install --save-dev jsdoc-to-markdown
-```
-
-If you prefer git hooks managed by your system or IDE, ensure they call `pre-commit` or otherwise run the same checks locally before pushing.
 
 ## Coding style
 

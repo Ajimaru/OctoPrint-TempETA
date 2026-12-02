@@ -390,9 +390,7 @@ def test_refresh_runtime_caches_applies_valid_settings_and_orders_backoff(
     assert _get_attr(plugin_any, _member("persist_backoff_initial_s")) == 20.0
     assert _get_attr(plugin_any, _member("persist_backoff_max_s")) == 20.0
     assert (
-        1.0
-        <= float(_get_attr(plugin_any, _member("persist_backoff_current_s")))
-        <= 20.0
+        1.0 <= float(_get_attr(plugin_any, _member("persist_backoff_current_s"))) <= 20.0
     )
     assert _get_attr(plugin_any, _member("persist_max_json_bytes")) == 20000
 
@@ -1244,9 +1242,7 @@ def test_set_history_maxlen_nonpositive_uses_default(temp_eta_plugin: Any) -> No
 
     _call_attr(temp_eta_plugin, _member("set_history_maxlen"), 0)
     assert _get_attr(plugin_any, _member("history_maxlen")) == default_size
-    assert (
-        _get_attr(plugin_any, _member("temp_history"))["tool0"].maxlen == default_size
-    )
+    assert _get_attr(plugin_any, _member("temp_history"))["tool0"].maxlen == default_size
 
 
 def test_is_heater_supported_branches_and_debug_cache(temp_eta_plugin: Any) -> None:
@@ -1262,15 +1258,11 @@ def test_is_heater_supported_branches_and_debug_cache(temp_eta_plugin: Any) -> N
     )
 
     assert _call_attr(temp_eta_plugin, _member("is_heater_supported"), "bed") is True
-    assert (
-        _call_attr(temp_eta_plugin, _member("is_heater_supported"), "chamber") is False
-    )
+    assert _call_attr(temp_eta_plugin, _member("is_heater_supported"), "chamber") is False
     assert _call_attr(temp_eta_plugin, _member("is_heater_supported"), "tool0") is True
     assert _call_attr(temp_eta_plugin, _member("is_heater_supported"), "tool1") is False
     assert _call_attr(temp_eta_plugin, _member("is_heater_supported"), "toolX") is False
-    assert (
-        _call_attr(temp_eta_plugin, _member("is_heater_supported"), "mystery") is False
-    )
+    assert _call_attr(temp_eta_plugin, _member("is_heater_supported"), "mystery") is False
 
     # Ensure cache is populated for at least one heater.
     assert "bed" in _get_attr(plugin_any, _member("last_heater_support_decision"))
@@ -1293,9 +1285,7 @@ def test_is_heater_supported_logs_when_no_profile(temp_eta_plugin: Any) -> None:
     _set_attr(plugin_any, _member("printer_profile_manager"), _EmptyProfileMgr())
 
     logs: list[str] = []
-    _set_attr(
-        plugin_any, _member("debug_log"), lambda msg, *args: logs.append(str(msg))
-    )
+    _set_attr(plugin_any, _member("debug_log"), lambda msg, *args: logs.append(str(msg)))
 
     assert _call_attr(temp_eta_plugin, _member("is_heater_supported"), "bed") is False
     assert logs
@@ -1317,9 +1307,7 @@ def test_is_heater_supported_logs_on_exception(temp_eta_plugin: Any) -> None:
     _set_attr(plugin_any, _member("printer_profile_manager"), _BoomProfileMgr())
 
     logs: list[str] = []
-    _set_attr(
-        plugin_any, _member("debug_log"), lambda msg, *args: logs.append(str(msg))
-    )
+    _set_attr(plugin_any, _member("debug_log"), lambda msg, *args: logs.append(str(msg)))
 
     assert _call_attr(temp_eta_plugin, _member("is_heater_supported"), "bed") is False
     assert any("Heater support error" in m for m in logs)
@@ -1394,9 +1382,7 @@ def test_switch_active_profile_non_forced_clears_live_history_and_sends_clear(
     )
 
     logs: list[str] = []
-    _set_attr(
-        plugin_any, _member("debug_log"), lambda msg, *args: logs.append(str(msg))
-    )
+    _set_attr(plugin_any, _member("debug_log"), lambda msg, *args: logs.append(str(msg)))
 
     pm = cast(DummyPluginManager, _get_attr(plugin_any, _member("plugin_manager")))
     pm.messages.clear()
@@ -1408,9 +1394,7 @@ def test_switch_active_profile_non_forced_clears_live_history_and_sends_clear(
     assert any("Cleared live (RAM) history" in m for m in logs)
 
     cleared = [
-        m["payload"].get("heater")
-        for m in pm.messages
-        if m["payload"].get("eta") is None
+        m["payload"].get("heater") for m in pm.messages if m["payload"].get("eta") is None
     ]
     assert set(cleared) >= {"tool0", "bed"}
 
@@ -1450,9 +1434,7 @@ def test_cooldown_hysteresis_and_fit_window_clamp(temp_eta_plugin: Any) -> None:
         == 10.0
     )
 
-    _get_attr(plugin_any, _member("settings")).set(
-        ["cooldown_fit_window_seconds"], 99999
-    )
+    _get_attr(plugin_any, _member("settings")).set(["cooldown_fit_window_seconds"], 99999)
     assert (
         _call_attr(
             temp_eta_plugin,
@@ -1479,15 +1461,11 @@ def test_get_cooldown_threshold_target_per_heater(temp_eta_plugin: Any) -> None:
         == 44.0
     )
     assert (
-        _call_attr(
-            temp_eta_plugin, _member("get_cooldown_threshold_target_c"), "chamber"
-        )
+        _call_attr(temp_eta_plugin, _member("get_cooldown_threshold_target_c"), "chamber")
         == 33.0
     )
     assert (
-        _call_attr(
-            temp_eta_plugin, _member("get_cooldown_threshold_target_c"), "unknown"
-        )
+        _call_attr(temp_eta_plugin, _member("get_cooldown_threshold_target_c"), "unknown")
         is None
     )
 
@@ -1500,15 +1478,11 @@ def test_get_cooldown_ambient_c_prefers_user_then_baseline_then_history(
     _set_time(monkeypatch, 100.0)
 
     _get_attr(plugin_any, _member("settings")).set(["cooldown_ambient_temp"], 21.0)
-    assert (
-        _call_attr(temp_eta_plugin, _member("get_cooldown_ambient_c"), "tool0") == 21.0
-    )
+    assert _call_attr(temp_eta_plugin, _member("get_cooldown_ambient_c"), "tool0") == 21.0
 
     _get_attr(plugin_any, _member("settings")).set(["cooldown_ambient_temp"], None)
     _get_attr(plugin_any, _member("cooldown_ambient_baseline"))["tool0"] = 19.5
-    assert (
-        _call_attr(temp_eta_plugin, _member("get_cooldown_ambient_c"), "tool0") == 19.5
-    )
+    assert _call_attr(temp_eta_plugin, _member("get_cooldown_ambient_c"), "tool0") == 19.5
 
     # With no baseline, derive a conservative estimate from history
     # (requires a min notably below current).
@@ -1535,9 +1509,7 @@ def test_get_cooldown_ambient_c_ignores_invalid_user_setting(
     _get_attr(plugin_any, _member("cooldown_ambient_baseline")).pop("tool0", None)
     _get_attr(plugin_any, _member("cooldown_history")).pop("tool0", None)
 
-    assert (
-        _call_attr(temp_eta_plugin, _member("get_cooldown_ambient_c"), "tool0") is None
-    )
+    assert _call_attr(temp_eta_plugin, _member("get_cooldown_ambient_c"), "tool0") is None
 
 
 def test_get_cooldown_display_target_ambient_adds_band(temp_eta_plugin: Any) -> None:
@@ -2301,8 +2273,7 @@ def test_on_printer_add_temperature_non_numeric_target_tracks_cooldown_and_basel
     assert "tool0" in _get_attr(plugin_any, _member("cooldown_history"))
     assert len(_get_attr(plugin_any, _member("cooldown_history"))["tool0"]) == 1
     assert (
-        _get_attr(plugin_any, _member("cooldown_ambient_baseline")).get("tool0")
-        == 100.0
+        _get_attr(plugin_any, _member("cooldown_ambient_baseline")).get("tool0") == 100.0
     )
 
 
@@ -2336,8 +2307,7 @@ def test_on_printer_add_temperature_skips_invalid_actual_values_and_creates_cool
     assert len(_get_attr(plugin_any, _member("cooldown_history"))["tool2"]) == 1
     # Baseline should be learned when previously unset.
     assert (
-        _get_attr(plugin_any, _member("cooldown_ambient_baseline")).get("tool2")
-        == 100.0
+        _get_attr(plugin_any, _member("cooldown_ambient_baseline")).get("tool2") == 100.0
     )
 
 
@@ -2844,9 +2814,7 @@ def test_cooldown_helpers_early_return_paths(
     _get_attr(plugin_any, _member("settings")).set(["cooldown_ambient_temp"], -100)
     _get_attr(plugin_any, _member("cooldown_ambient_baseline")).pop("tool0", None)
     _get_attr(plugin_any, _member("cooldown_history")).pop("tool0", None)
-    assert (
-        _call_attr(temp_eta_plugin, _member("get_cooldown_ambient_c"), "tool0") is None
-    )
+    assert _call_attr(temp_eta_plugin, _member("get_cooldown_ambient_c"), "tool0") is None
 
     # Ambient helper: history too short (<3 recent points).
     _set_time(monkeypatch, 100.0)
@@ -2855,17 +2823,13 @@ def test_cooldown_helpers_early_return_paths(
     _get_attr(plugin_any, _member("cooldown_history"))["tool0"] = deque(
         [(90.0, 30.0), (95.0, 29.0)], maxlen=60
     )
-    assert (
-        _call_attr(temp_eta_plugin, _member("get_cooldown_ambient_c"), "tool0") is None
-    )
+    assert _call_attr(temp_eta_plugin, _member("get_cooldown_ambient_c"), "tool0") is None
 
     # Ambient helper: minimum is too close to current -> None.
     _get_attr(plugin_any, _member("cooldown_history"))["tool0"] = deque(
         [(90.0, 50.0), (95.0, 49.5), (100.0, 49.0)], maxlen=60
     )
-    assert (
-        _call_attr(temp_eta_plugin, _member("get_cooldown_ambient_c"), "tool0") is None
-    )
+    assert _call_attr(temp_eta_plugin, _member("get_cooldown_ambient_c"), "tool0") is None
 
     # Cooldown ETA guard clauses.
     assert (
@@ -3118,9 +3082,7 @@ def test_calculate_exponential_eta_falls_back_to_linear_when_not_enough_points(
     )
     # < 6 points in window => exponential falls back to linear, which needs 2 recent points.
     assert (
-        _call_attr(
-            temp_eta_plugin, _member("calculate_exponential_eta"), "tool0", 100.0
-        )
+        _call_attr(temp_eta_plugin, _member("calculate_exponential_eta"), "tool0", 100.0)
         is not None
     )
 
@@ -3198,9 +3160,7 @@ def test_calculate_exponential_eta_returns_none_when_not_heating(
         maxlen=60,
     )
     assert (
-        _call_attr(
-            temp_eta_plugin, _member("calculate_exponential_eta"), "tool0", target
-        )
+        _call_attr(temp_eta_plugin, _member("calculate_exponential_eta"), "tool0", target)
         is None
     )
 
@@ -3249,9 +3209,7 @@ def test_calculate_exponential_eta_valueerror_falls_back_to_linear(
     )
 
     assert (
-        _call_attr(
-            temp_eta_plugin, _member("calculate_exponential_eta"), "tool0", target
-        )
+        _call_attr(temp_eta_plugin, _member("calculate_exponential_eta"), "tool0", target)
         == 123.0
     )
 
@@ -3283,9 +3241,7 @@ def test_calculate_exponential_eta_spike_protection_returns_linear_eta(
         lambda history, target, window_seconds=10.0: 0.1,
     )
     assert (
-        _call_attr(
-            temp_eta_plugin, _member("calculate_exponential_eta"), "tool0", target
-        )
+        _call_attr(temp_eta_plugin, _member("calculate_exponential_eta"), "tool0", target)
         == 0.1
     )
 
@@ -3312,9 +3268,7 @@ def test_temperature_callback_records_only_when_target_set_and_far_enough(
 
     # target <= 0 -> should not record.
     _set_time(monkeypatch, 102.0)
-    temp_eta_plugin.on_printer_add_temperature(
-        {"tool0": {"actual": 10.0, "target": 0.0}}
-    )
+    temp_eta_plugin.on_printer_add_temperature({"tool0": {"actual": 10.0, "target": 0.0}})
     assert len(_get_attr(temp_eta_plugin, _member("temp_history"))["tool0"]) == 1
 
 
@@ -3789,9 +3743,7 @@ def test_debug_log_settings_snapshot_throttles(
     assert len(calls) == 2
 
 
-def test_get_profile_history_path_sanitizes(
-    tmp_path: Path, temp_eta_plugin: Any
-) -> None:
+def test_get_profile_history_path_sanitizes(tmp_path: Path, temp_eta_plugin: Any) -> None:
     """Profile ids should be sanitized to a safe filename."""
     _set_plugin_data_folder(temp_eta_plugin, tmp_path)
     p = _call_attr(
@@ -3827,9 +3779,7 @@ def test_load_profile_history_filters_old_and_future(
             ]
         },
     }
-    (tmp_path / "history_default.json").write_text(
-        json.dumps(payload), encoding="utf-8"
-    )
+    (tmp_path / "history_default.json").write_text(json.dumps(payload), encoding="utf-8")
 
     loaded = _call_attr(temp_eta_plugin, _member("load_profile_history"), "default")
     assert "tool0" in loaded

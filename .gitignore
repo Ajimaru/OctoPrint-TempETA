@@ -19,16 +19,10 @@ htmlcov
 *.bak
 .ruff_cache/
 
-# Local-only Git hook configuration
-.pre-commit-config.yaml
-.githooks/
-
-# Local-only linter configs (not used by CI/Codacy)
-.pylintrc
+# Local-only linter config (not used by CI/Codacy)
 .markdownlint.json
-.stylelintrc.json
 
-# pre-commit/prettier temporary install artifacts
+# Node deps for the JSDoc generation in docs.yml
 node_modules/
 
 # Documentation build artifacts
@@ -41,7 +35,6 @@ out
 .local/
 .notes/
 .ideas/
-.logs
 .codacy/
 .cache/
 .claude/

@@ -12,7 +12,6 @@ exclude_paths:
   - "**/vendor/**"
   - "**/*.min.js"
   - "**/*.min.css"
-  - "eslint.config.js"
   - "package.json"
   - "package-lock.json"
 

@@ -34,9 +34,7 @@ pytest                                          # all tests
 pytest tests/test_calculator.py::test_name      # single test
 pytest --cov=octoprint_temp_eta --cov-report=html
 
-black octoprint_temp_eta tests
-isort octoprint_temp_eta tests
-flake8 octoprint_temp_eta tests
+pre-commit run --all-files                      # lint + format
 ```
 
 ## Code Style

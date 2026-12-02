@@ -4,7 +4,6 @@ Contains the main plugin class, fallback stubs for type checking environments,
 and runtime hooks used by OctoPrint.
 """
 
-# flake8: noqa
 # pylint: disable=line-too-long
 
 import json
@@ -97,30 +96,16 @@ except ModuleNotFoundError:  # pragma: no cover
 
 # OctoPrint's mixin base classes don't ship type information. Provide typed
 # aliases so Pylance accepts them as valid base classes.
-StartupPluginBase: type[Any] = getattr(
-    octoprint.plugin, "StartupPlugin", object
-)  # type: ignore[attr-defined]
-ShutdownPluginBase: type[Any] = getattr(
-    octoprint.plugin, "ShutdownPlugin", object
-)  # type: ignore[attr-defined]
-TemplatePluginBase: type[Any] = getattr(
-    octoprint.plugin, "TemplatePlugin", object
-)  # type: ignore[attr-defined]
-SettingsPluginBase: type[Any] = getattr(
-    octoprint.plugin, "SettingsPlugin", object
-)  # type: ignore[attr-defined]
-AssetPluginBase: type[Any] = getattr(
-    octoprint.plugin, "AssetPlugin", object
-)  # type: ignore[attr-defined]
+StartupPluginBase: type[Any] = getattr(octoprint.plugin, "StartupPlugin", object)  # type: ignore[attr-defined]
+ShutdownPluginBase: type[Any] = getattr(octoprint.plugin, "ShutdownPlugin", object)  # type: ignore[attr-defined]
+TemplatePluginBase: type[Any] = getattr(octoprint.plugin, "TemplatePlugin", object)  # type: ignore[attr-defined]
+SettingsPluginBase: type[Any] = getattr(octoprint.plugin, "SettingsPlugin", object)  # type: ignore[attr-defined]
+AssetPluginBase: type[Any] = getattr(octoprint.plugin, "AssetPlugin", object)  # type: ignore[attr-defined]
 EventHandlerPluginBase: type[Any] = getattr(
     octoprint.plugin, "EventHandlerPlugin", object
 )  # type: ignore[attr-defined]
-SimpleApiPluginBase: type[Any] = getattr(
-    octoprint.plugin, "SimpleApiPlugin", object
-)  # type: ignore[attr-defined]
-PrinterCallbackBase: type[Any] = getattr(
-    octoprint_printer, "PrinterCallback", object
-)  # type: ignore[attr-defined]
+SimpleApiPluginBase: type[Any] = getattr(octoprint.plugin, "SimpleApiPlugin", object)  # type: ignore[attr-defined]
+PrinterCallbackBase: type[Any] = getattr(octoprint_printer, "PrinterCallback", object)  # type: ignore[attr-defined]
 
 try:
     from flask import jsonify  # type: ignore
@@ -539,9 +524,7 @@ class TempETAPlugin(
             "mqtt_append_instance": append_instance,
             "mqtt_qos": self._settings.get_int(["mqtt_qos"]),
             "mqtt_retain": self._settings.get_boolean(["mqtt_retain"]),
-            "mqtt_publish_interval": self._settings.get_float(
-                ["mqtt_publish_interval"]
-            ),
+            "mqtt_publish_interval": self._settings.get_float(["mqtt_publish_interval"]),
             "mqtt_discovery_enabled": self._settings.get_boolean(
                 ["mqtt_discovery_enabled"]
             ),
@@ -653,9 +636,7 @@ class TempETAPlugin(
         with self._persist_state_lock:
             self._persist_phase_active = False
             self._persist_backoff_current_s = float(self._persist_backoff_reset_s)
-            self._next_persist_time = float(now) + float(
-                self._persist_backoff_current_s
-            )
+            self._next_persist_time = float(now) + float(self._persist_backoff_current_s)
             current_s = float(self._persist_backoff_current_s)
         self._debug_log_throttled(
             now,
@@ -674,9 +655,7 @@ class TempETAPlugin(
         with self._persist_state_lock:
             self._persist_phase_active = True
             self._persist_backoff_current_s = float(self._persist_backoff_initial_s)
-            self._next_persist_time = float(now) + float(
-                self._persist_backoff_current_s
-            )
+            self._next_persist_time = float(now) + float(self._persist_backoff_current_s)
             current_s = float(self._persist_backoff_current_s)
         self._debug_log_throttled(
             now,
@@ -1076,9 +1055,7 @@ class TempETAPlugin(
                             str(heated_chamber),
                         )
                 except _EXPECTED_ERRORS:
-                    self._debug_log(
-                        "Profile summary unavailable id=%s", str(profile_id)
-                    )
+                    self._debug_log("Profile summary unavailable id=%s", str(profile_id))
 
             with self._lock:
                 # Swap the active profile id and replace history atomically so a
@@ -1299,7 +1276,7 @@ class TempETAPlugin(
 
         # Avoid eager f-string formatting in the hot path.
         try:
-            is_logger_debug = bool(getattr(self._logger, "isEnabledFor")(10))  # type: ignore[attr-defined]
+            is_logger_debug = bool(self._logger.isEnabledFor(10))  # type: ignore[attr-defined]
         except _EXPECTED_ERRORS:
             is_logger_debug = False
         if is_logger_debug:
@@ -1380,9 +1357,7 @@ class TempETAPlugin(
                                 float(actual),
                             )
 
-                        self._cooldown_history[heater_key].append(
-                            (current_time, actual)
-                        )
+                        self._cooldown_history[heater_key].append((current_time, actual))
                         recorded_cooldown_count += 1
 
                         # Track a baseline ambient temp while OFF.
@@ -1809,9 +1784,7 @@ class TempETAPlugin(
 
         now = time.time()
         window = max(self._cooldown_fit_window_seconds(), 60.0)
-        recent = [
-            temp for ts, temp in hist if ts > now - window and math.isfinite(temp)
-        ]
+        recent = [temp for ts, temp in hist if ts > now - window and math.isfinite(temp)]
         if len(recent) < 3:
             return None
 

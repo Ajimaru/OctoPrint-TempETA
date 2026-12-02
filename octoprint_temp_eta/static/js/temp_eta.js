@@ -31,7 +31,7 @@ $(() => {
 
     function _notify(type, title, text) {
         if (window.PNotify) {
-            new PNotify({ title: title, text: text, type: type });
+            new PNotify({title: title, text: text, type: type});
         } else {
             window.alert(`${title}\n${text}`);
         }
@@ -54,8 +54,8 @@ $(() => {
                 hide: true,
                 delay: delay,
                 addclass: `temp-eta-toast${extra}`,
-                buttons: { closer: true, sticker: false },
-                history: { history: false },
+                buttons: {closer: true, sticker: false},
+                history: {history: false}
             });
         } else {
             _notify(type, title, text);
@@ -76,7 +76,7 @@ $(() => {
                         if (typeof onNo === "function") {
                             onNo();
                         }
-                    },
+                    }
                 });
                 return;
             }
@@ -107,7 +107,7 @@ $(() => {
         var successWithCount = _attrOr(
             $btn,
             "data-success-text-with-count",
-            "Deleted ({count}).",
+            "Deleted ({count})."
         );
         var successNone = _attrOr($btn, "data-success-text-none", "Nothing to delete.");
         var errorTitle = _attrOr($btn, "data-error-title", notifyTitle);
@@ -115,7 +115,7 @@ $(() => {
         var errorNoApi = _attrOr(
             $btn,
             "data-error-no-api",
-            "OctoPrint API not available.",
+            "OctoPrint API not available."
         );
 
         _confirmAction(confirmTitle, confirmText, () => {
@@ -140,7 +140,7 @@ $(() => {
                             _notify(
                                 "success",
                                 successTitle,
-                                successWithCount.replace("{count}", String(deletedFiles)),
+                                successWithCount.replace("{count}", String(deletedFiles))
                             );
                         } else {
                             _notify("success", successTitle, successNone);
@@ -172,7 +172,7 @@ $(() => {
         var errorNoApi = _attrOr(
             $btn,
             "data-error-no-api",
-            "OctoPrint API not available.",
+            "OctoPrint API not available."
         );
 
         _confirmAction(confirmTitle, confirmText, () => {
@@ -308,23 +308,23 @@ $(() => {
                 min: _attrOr(
                     $m,
                     "data-msg-min",
-                    "Please enter a value of at least {min}.",
+                    "Please enter a value of at least {min}."
                 ),
                 max: _attrOr(
                     $m,
                     "data-msg-max",
-                    "Please enter a value of at most {max}.",
+                    "Please enter a value of at most {max}."
                 ),
                 range: _attrOr(
                     $m,
                     "data-msg-range",
-                    "Please enter a value between {min} and {max}.",
+                    "Please enter a value between {min} and {max}."
                 ),
                 fix: _attrOr(
                     $m,
                     "data-msg-fix",
-                    "Please fix the highlighted settings values before saving.",
-                ),
+                    "Please fix the highlighted settings values before saving."
+                )
             };
         };
 
@@ -421,7 +421,7 @@ $(() => {
             if (n < minVal) {
                 self._setValidationForInput(
                     inputEl,
-                    self._formatValidationMessage(msgs.min, { min: minVal }),
+                    self._formatValidationMessage(msgs.min, {min: minVal})
                 );
                 return false;
             }
@@ -429,7 +429,7 @@ $(() => {
             if (maxVal !== null && n > maxVal) {
                 self._setValidationForInput(
                     inputEl,
-                    self._formatValidationMessage(msgs.max, { max: maxVal }),
+                    self._formatValidationMessage(msgs.max, {max: maxVal})
                 );
                 return false;
             }
@@ -612,7 +612,7 @@ $(() => {
                 "#sidebar_plugin_temp_eta",
                 "tempEtaKoBoundSidebar",
                 10,
-                200,
+                200
             );
         };
 
@@ -710,20 +710,20 @@ $(() => {
                 retain: "mqtt_retain",
                 interval: "mqtt_publish_interval",
                 discovery: "mqtt_discovery_enabled",
-                prefix: "mqtt_discovery_prefix",
+                prefix: "mqtt_discovery_prefix"
             },
             topics: () => {
                 var entries = self._mqttHeaters().map((heater) => ({
                     suffix: heater + "/eta",
-                    note: heater,
+                    note: heater
                 }));
                 entries.push({
                     suffix: "+/state_change",
-                    note: gettext("state changes of every heater"),
+                    note: gettext("state changes of every heater")
                 });
                 entries.push({
                     suffix: "status",
-                    note: gettext("online / offline, always retained"),
+                    note: gettext("online / offline, always retained")
                 });
                 return entries;
             },
@@ -740,15 +740,15 @@ $(() => {
                             resolve({
                                 status: response?.mqtt_status || null,
                                 instancePlaceholder:
-                                    response?.mqtt_instance_placeholder || "",
-                            }),
+                                    response?.mqtt_instance_placeholder || ""
+                            })
                         )
                         .fail(reject);
                 }),
             product: "TempETA",
-            defaults: { base: "octoprint/temp_eta", prefix: "homeassistant" },
-            interval: { min: 0.1, max: 60, step: 0.1 },
-            gettext: gettext,
+            defaults: {base: "octoprint/temp_eta", prefix: "homeassistant"},
+            interval: {min: 0.1, max: 60, step: 0.1},
+            gettext: gettext
         });
 
         self._getColorMode = () => {
@@ -803,7 +803,7 @@ $(() => {
             return {
                 heating: self._readKoString(ps?.color_heating, "#5cb85c"),
                 cooling: self._readKoString(ps?.color_cooling, "#337ab7"),
-                idle: self._readKoString(ps?.color_idle, "#777777"),
+                idle: self._readKoString(ps?.color_idle, "#777777")
             };
         };
 
@@ -845,7 +845,7 @@ $(() => {
                             obs.subscribe(self._applyStatusColorVariables);
                         }
                     } catch (_e) {}
-                },
+                }
             );
 
             self._applyStatusColorVariables();
@@ -938,7 +938,7 @@ $(() => {
 
             var pluginTitle = self._i18nAttrOr(
                 "data-notify-plugin-title",
-                "Temperature ETA",
+                "Temperature ETA"
             );
             var heaterLabel = self.getHeaterLabel(heaterName);
             var targetText = self.formatTempDisplay(displayTargetC);
@@ -953,22 +953,22 @@ $(() => {
                 toastClass = "temp-eta-toast-target";
                 title = self._i18nAttrOr(
                     "data-notify-target-reached-title",
-                    "Target reached",
+                    "Target reached"
                 );
                 tpl = self._i18nAttrOr(
                     "data-notify-target-reached-text",
-                    "{heater}: reached {target}",
+                    "{heater}: reached {target}"
                 );
             } else if (eventKey === "cooldown_finished") {
                 type = "info";
                 toastClass = "temp-eta-toast-cooldown";
                 title = self._i18nAttrOr(
                     "data-notify-cooldown-finished-title",
-                    "Cooldown finished",
+                    "Cooldown finished"
                 );
                 tpl = self._i18nAttrOr(
                     "data-notify-cooldown-finished-text",
-                    "{heater}: cooled down to {target}",
+                    "{heater}: cooled down to {target}"
                 );
             }
 
@@ -1115,7 +1115,7 @@ $(() => {
                     gain.gain.setValueAtTime(0.0001, now);
                     gain.gain.exponentialRampToValueAtTime(
                         Math.max(0.0002, v),
-                        now + 0.02,
+                        now + 0.02
                     );
                     gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.14);
 
@@ -1178,11 +1178,11 @@ $(() => {
         self.testNotification = () => {
             var title = self._i18nAttrOr(
                 "data-notify-target-reached-title",
-                "Target reached",
+                "Target reached"
             );
             var tpl = self._i18nAttrOr(
                 "data-notify-target-reached-text",
-                "{heater}: reached {target}",
+                "{heater}: reached {target}"
             );
             // Use the same heater-label/temperature formatting as real
             // notifications so the sample honors the user's unit settings.
@@ -1196,7 +1196,7 @@ $(() => {
                 title,
                 text,
                 self._getNotificationTimeoutMs(),
-                "temp-eta-toast-target",
+                "temp-eta-toast-target"
             );
         };
 
@@ -1278,13 +1278,13 @@ $(() => {
                         hasFallbackPlugins: !!self.settings?.plugins,
                         show_historical_graph: ps
                             ? readKoBool(ps.show_historical_graph, null)
-                            : null,
+                            : null
                     };
                     self._debugLog(
                         "settings_graph",
                         "[TempETA] Settings snapshot",
                         dbg,
-                        60000,
+                        60000
                     );
                 } catch (_e) {}
 
@@ -1414,7 +1414,7 @@ $(() => {
                 return;
             }
 
-            heaterObj._history.push({ t: tsSec, a: actualC, tg: targetC });
+            heaterObj._history.push({t: tsSec, a: actualC, tg: targetC});
 
             // Prune to configured window (keep a small margin).
             var windowSec = self.getHistoricalGraphWindowSeconds();
@@ -1472,7 +1472,7 @@ $(() => {
                 "history_reset",
                 "[TempETA] Cleared historical graph state",
                 info,
-                5000,
+                5000
             );
         };
 
@@ -1586,8 +1586,8 @@ $(() => {
                     label: gettext("Measured temperature"),
                     data: actualSeries,
                     color: actualColor,
-                    lines: { show: true, lineWidth: 2, fill: 0.05 },
-                },
+                    lines: {show: true, lineWidth: 2, fill: 0.05}
+                }
             ];
             if (targetSeries.length > 0) {
                 // No dashes: the flot.dashes plugin is not guaranteed to be
@@ -1596,7 +1596,7 @@ $(() => {
                     label: gettext("Target temperature"),
                     data: targetSeries,
                     color: "#5bc0de",
-                    lines: { show: true, lineWidth: 1 },
+                    lines: {show: true, lineWidth: 1}
                 });
             }
 
@@ -1607,11 +1607,11 @@ $(() => {
             // mode and third-party themes (Themeify) without per-theme rules.
             var gridColor = self._readCssVar(
                 "--temp-eta-graph-grid",
-                "rgba(127, 127, 127, 0.35)",
+                "rgba(127, 127, 127, 0.35)"
             );
             var labelColor = self._readCssVar(
                 "--temp-eta-graph-label",
-                "rgba(127, 127, 127, 0.9)",
+                "rgba(127, 127, 127, 0.9)"
             );
             // Leave the Flot plot area transparent (backgroundColor: null) so the
             // surrounding theme shows through: a light tint on the default theme,
@@ -1624,22 +1624,22 @@ $(() => {
                 xaxis: {
                     mode: "time",
                     timezone: "browser",
-                    font: { color: labelColor },
+                    font: {color: labelColor}
                 },
                 yaxis: {
                     tickFormatter: (v) =>
                         `${Math.round(v)}${
                             self._effectiveThresholdUnit() === "f" ? "°F" : "°C"
                         }`,
-                    font: { color: labelColor },
+                    font: {color: labelColor}
                 },
                 grid: {
                     borderWidth: 1,
                     hoverable: true,
                     color: gridColor,
-                    backgroundColor: null,
+                    backgroundColor: null
                 },
-                legend: { position: "nw", backgroundOpacity: 0 },
+                legend: {position: "nw", backgroundOpacity: 0}
             };
 
             try {
@@ -1771,7 +1771,7 @@ $(() => {
         };
 
         self.thresholdUnitLabel = ko.pureComputed(() =>
-            self._effectiveThresholdUnit() === "f" ? "(°F)" : "(°C)",
+            self._effectiveThresholdUnit() === "f" ? "(°F)" : "(°C)"
         );
 
         self.thresholdStartDisplay = ko.pureComputed({
@@ -1784,7 +1784,7 @@ $(() => {
                 var thresholdC = parseFloat(
                     typeof ps.threshold_start === "function"
                         ? ps.threshold_start()
-                        : ps.threshold_start,
+                        : ps.threshold_start
                 );
                 if (!Number.isFinite(thresholdC)) {
                     return "";
@@ -1818,7 +1818,7 @@ $(() => {
                         ? self._fDeltaToC(numeric)
                         : numeric;
                 ps.threshold_start(parseFloat(thresholdC.toFixed(3)));
-            },
+            }
         });
 
         // Block settings save if any numeric fields are invalid.
@@ -1886,14 +1886,14 @@ $(() => {
                         _history: [],
                         _lastGraphRenderMs: 0,
                         _targetReachedNotifiedFor: null,
-                        _targetReachedNotifiedForNotification: null,
+                        _targetReachedNotifiedForNotification: null
                     };
                     self.heaters.push(self.heaterData[heater]);
                     self._debugLog(
                         `register_${heater}`,
                         "[TempETA] Registered new heater",
                         heater,
-                        60000,
+                        60000
                     );
                 }
 
@@ -1967,7 +1967,7 @@ $(() => {
                     var prevHeating = self._isHeaterHeatingNow(
                         prevEta,
                         prevActual,
-                        prevTarget,
+                        prevTarget
                     );
 
                     // Reset target-reached marker if the target changes significantly.
@@ -2240,7 +2240,7 @@ $(() => {
         self.getHeaterLabel = (heaterName) => {
             var labels = {
                 bed: _gettext("Bed"),
-                chamber: _gettext("Chamber"),
+                chamber: _gettext("Chamber")
             };
             if (labels[heaterName]) {
                 return labels[heaterName];
@@ -2312,7 +2312,7 @@ $(() => {
                     (h) =>
                         h.actual() !== null ||
                         h.target() !== null ||
-                        self.isETAVisible(h.eta()),
+                        self.isETAVisible(h.eta())
                 );
             // Sort in logical order: tools, bed, chamber
             return self.sortHeaters(heaters);
@@ -2320,11 +2320,11 @@ $(() => {
 
         // Visible heaters (ETA >= 1s)
         self.visibleHeaters = ko.computed(() =>
-            self.displayHeaters().filter((h) => self.isETAVisible(h.eta())),
+            self.displayHeaters().filter((h) => self.isETAVisible(h.eta()))
         );
 
         self.showETA = ko.pureComputed(
-            () => self.isComponentEnabled("navbar") && self.visibleHeaters().length > 0,
+            () => self.isComponentEnabled("navbar") && self.visibleHeaters().length > 0
         );
 
         self._applyComponentVisibility = () => {
@@ -2358,7 +2358,7 @@ $(() => {
                             obs.subscribe(self._applyComponentVisibility);
                         }
                     } catch (_e) {}
-                },
+                }
             );
 
             try {
@@ -2443,7 +2443,7 @@ $(() => {
                     '#temp_eta_subtabs a[href="#temp_eta_subtab_history"]',
                     () => {
                         self._forceRenderAllGraphs();
-                    },
+                    }
                 );
                 $(window).on("resize.tempEtaGraphs", () => {
                     self._debouncedForceRenderAllGraphs();
@@ -2469,12 +2469,12 @@ $(() => {
             "settingsViewModel",
             "printerStateViewModel",
             "printerProfilesViewModel",
-            "loginStateViewModel",
+            "loginStateViewModel"
         ],
         elements: [
             "#tab_plugin_temp_eta",
             "#navbar_plugin_temp_eta",
-            "#sidebar_plugin_temp_eta",
-        ],
+            "#sidebar_plugin_temp_eta"
+        ]
     });
 });

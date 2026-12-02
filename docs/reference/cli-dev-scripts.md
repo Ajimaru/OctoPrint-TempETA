@@ -166,22 +166,10 @@ pre-commit autoupdate
 
 ### Code Formatting
 
-Format with black:
+Format and lint (isort, ruff, djlint, prettier, codespell):
 
 ```bash
-black octoprint_temp_eta tests
-```
-
-Sort imports:
-
-```bash
-isort octoprint_temp_eta tests
-```
-
-Lint with flake8:
-
-```bash
-flake8 octoprint_temp_eta tests
+pre-commit run --all-files
 ```
 
 ### Build Commands
@@ -498,9 +486,6 @@ npm run docs:js
 ```bash
 # Make scripts executable
 chmod +x scripts/*.sh
-
-# Fix git hooks
-chmod +x .githooks/*
 ```
 
 ### Dependency Issues
