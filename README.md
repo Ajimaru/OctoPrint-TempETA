@@ -57,7 +57,7 @@
 - [How It Works](#how-it-works)
 - [MQTT Message Format](#mqtt-message-format)
 - [FAQ](#faq)
-- [Contributing](#contributing)
+- [Code of Conduct](#code-of-conduct)
 - [License](#license)
 - [Support](#support)
 - [Credits](#credits)
@@ -370,18 +370,9 @@ A: No. The plugin piggybacks on the temperature updates OctoPrint already receiv
 **Q: Can I hide the ETA during an active print?**
 A: Yes. If you enable "Hide ETA while printing", the plugin will only show ETA when no print job is active. If the option is disabled (default), ETA is shown whenever the target temperature is at least the configured heating threshold above the current temperature.
 
-## Contributing
+## Code of Conduct
 
-Contributions welcome! Please:
-
-1. Fork the repository
-2. Create a feature branch: `git checkout -b wip/my-feature`
-3. Write tests for new features
-4. Submit a pull request
-5. See [CONTRIBUTING.md](CONTRIBUTING.md) for detailed guidelines.
-6. Please follow our [Code of Conduct](CODE_OF_CONDUCT.md).
-
-Note: `main` is protected on GitHub, so changes go through PRs.
+This project follows the [Contributor Covenant](CODE_OF_CONDUCT.md).
 
 ## License
 
