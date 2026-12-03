@@ -1,6 +1,6 @@
 # Contributing Guide
 
-Developer-focused notes. For general info see the [main CONTRIBUTING.md](https://github.com/Ajimaru/OctoPrint-TempETA/blob/main/CONTRIBUTING.md).
+Developer-focused notes.
 
 ## Links
 
