@@ -1,0 +1,87 @@
+<!-- markdownlint-disable MD033 -->
+
+# User Guide
+
+Temperature ETA shows how long it will take until the bed, the hotend or the chamber reaches
+its target, and after printing, how long until it has cooled down. Settings are described on
+the [Configuration](Configuration.md) page.
+
+## Where the countdowns appear
+
+<img src="../assets/img/sidebar.png" width="300" alt="Sidebar with countdowns and progress bars for tool and bed">
+
+- **Sidebar:** one row per heater with countdown, current and target temperature and a
+  progress bar.
+- **Navbar:** a compact countdown of the heaters that are currently heating or cooling.
+- **Tab:** large countdowns per heater (**Real-time Countdown**) and a temperature graph per
+  heater (**Historical graph**).
+
+Each placement can be switched off. Heaters are added as OctoPrint reports them: every tool
+(`tool0`, `tool1`, …), the bed and the chamber.
+
+## Heating
+
+<img src="../assets/img/heating.png" width="560" alt="Tab with a heating countdown for the hotend">
+
+When a heater has a target and is at least the **heating threshold** below it, the countdown
+starts. It disappears when the target is reached (optionally with a sound or a toast). The
+countdown colour reflects the remaining time or the state, depending on the colour mode.
+
+<img src="../assets/img/history.png" width="560" alt="Historical graph with measured and target temperature">
+
+## Cooling down
+
+<img src="../assets/img/cooling.png" width="560" alt="Tab with a cool-down countdown">
+
+When a heater's target is set to 0 after it was hot, a cool-down countdown starts:
+
+- **Threshold mode** (default): until the heater reaches its cool-down target, e.g. a bed
+  that is safe to touch at 40 °C.
+- **Ambient mode:** until the heater is close to room temperature, either a value you enter
+  or the lowest temperature the plugin has seen.
+
+## How it works
+
+```mermaid
+flowchart LR
+    printer["Printer"] -- "temperature reports (~2 Hz)" --> op["OctoPrint"]
+    op -- "PrinterCallback" --> plugin["Temperature ETA<br/>history per heater"]
+    plugin -- "fit: exponential or linear" --> eta["ETA per heater"]
+    eta -- "eta_update (1 Hz)" --> ui["Navbar · sidebar · tab"]
+    eta -. "optional" .-> mqtt["OctoPrint-MQTT<br/>→ broker / Home Assistant"]
+    plugin -- "per printer profile" --> disk[("history_&lt;profile&gt;.json")]
+```
+
+1. OctoPrint passes every temperature report (about twice a second) to the plugin.
+2. The plugin keeps a short history per heater and fits it with the selected algorithm:
+   **exponential** (default, models the slow-down near the target) or **linear**.
+3. Once per update interval the ETAs go to the browser; an ETA of `None` clears a countdown.
+4. Optionally the same data is published over [MQTT](MQTT.md).
+5. The history is saved per printer profile, so a restart during a long heat-up keeps the
+   fit data.
+
+The calculations are plain Python on data OctoPrint already receives; the impact on a print
+is negligible. Details on the math are on the [Algorithms](Algorithms.md) page.
+
+## FAQ
+
+### Why does the ETA jump around?
+
+Heating is not perfectly even. The estimate uses recent data; a larger heating threshold
+gives the fit more ramp data and steadier values.
+
+### Does it work with several hotends and a chamber?
+
+Yes. Heaters are registered as OctoPrint reports them, including `tool1`, `tool2` and the
+chamber.
+
+### Can I hide the ETA during a print?
+
+Yes, enable **Hide ETA while printing**. With it off (default), an ETA is shown whenever the
+target is at least the heating threshold above the current temperature.
+
+### The countdown never shows up
+
+Check that the plugin and the heating ETA are enabled, that the heater is far enough below
+its target (heating threshold) and that the placement you look at is switched on. **Debug
+logging** writes throttled diagnostics to `octoprint.log`.

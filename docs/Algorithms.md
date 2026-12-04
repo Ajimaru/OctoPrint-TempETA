@@ -1,17 +1,17 @@
 # ETA Calculation Algorithms
 
-All ETA math lives in [`octoprint_temp_eta/calculator.py`](https://github.com/Ajimaru/OctoPrint-TempETA/blob/main/octoprint_temp_eta/calculator.py)
+All ETA math lives in `octoprint_temp_eta/calculator.py`
 as stateless module-level functions. The plugin class only selects the
 algorithm, feeds it the per-heater history and broadcasts the result — see
-[Data flow](data-flow.md).
+[Data flow](Development-Guide.md#data-flow).
 
 There are four estimators:
 
 | Function                             | Direction | Model                          | Default window |
 | ------------------------------------ | --------- | ------------------------------ | -------------- |
-| `calculate_linear_eta`               | Heating   | Constant rate (endpoint slope) | 10 s           |
+| `calculate_linear_eta`               | Heating   | Constant rate (least squares) | 10 s           |
 | `calculate_exponential_eta`          | Heating   | First-order exponential        | 30 s           |
-| `calculate_cooldown_linear_eta`      | Cooling   | Constant rate (endpoint slope) | 60 s           |
+| `calculate_cooldown_linear_eta`      | Cooling   | Constant rate (least squares) | 60 s           |
 | `calculate_cooldown_exponential_eta` | Cooling   | Newton's law of cooling        | 60 s           |
 
 All functions return the estimated seconds to target, or `None` when no
@@ -165,7 +165,7 @@ observed while the heater is off (see `_get_cooldown_ambient_c` in
 ## How the plugin drives the estimators
 
 The plugin (not the calculator) decides _when_ an estimate is computed and
-shown — see [Data flow](data-flow.md) for the full pipeline:
+shown — see [Data flow](Development-Guide.md#data-flow) for the full pipeline:
 
 - Heating samples are recorded only while a heater has an active target and
   is more than `threshold_start` degrees below it; holding at temperature
@@ -192,7 +192,7 @@ shown — see [Data flow](data-flow.md) for the full pipeline:
 ## Configuration
 
 Real settings that influence the algorithms (see
-[Configuration](../reference/configuration.md) for the full list):
+[Configuration](Configuration.md) for the full list):
 
 ```yaml
 plugins:
@@ -231,16 +231,17 @@ def test_heating_linear(self):
     self.assertAlmostEqual(result, 15.0, places=3)
 ```
 
-See [Testing](../development/testing.md) for the full suite.
+See [Development Guide → Testing](Development-Guide.md#testing) for the full suite.
 
 ## References
 
 - [Issue #469](https://github.com/OctoPrint/OctoPrint/issues/469) - Original request
 - Newton's Law of Cooling - [Wikipedia](https://en.wikipedia.org/wiki/Newton%27s_law_of_cooling)
-- Thermal Time Constant - [Engineering Toolbox](https://www.engineeringtoolbox.com/thermal-time-constant-d_1006.html)
+- Thermal time constant - [Wikipedia](https://en.wikipedia.org/wiki/Time_constant#Thermal_time_constant)
 
-## Next Steps
+## Next steps
 
-- [Python API](../api/python.md) - Implementation details
-- [Settings](settings.md) - Configuration reference
-- [Testing](../development/testing.md) - Algorithm tests
+- [Code Reference][code-reference] – implementation details
+- [Configuration](Configuration.md) – the algorithm and window settings
+
+[code-reference]: https://github.com/Ajimaru/OctoPrint-TempETA/wiki/Code-Reference
