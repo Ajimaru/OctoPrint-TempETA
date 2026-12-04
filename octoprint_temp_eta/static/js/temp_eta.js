@@ -1,26 +1,24 @@
-/*
- * View model for OctoPrint Temperature ETA Plugin
+/**
+ * View model for the OctoPrint Temperature ETA plugin: navbar, sidebar, tab, graphs,
+ * sound and toast alerts, settings validation.
  *
- * Implements Issue #469: Temperature countdown/ETA display
+ * Implements OctoPrint issue #469 (temperature countdown/ETA display).
  * Author: Ajimaru
  * License: AGPLv3
  */
 /** biome-ignore-all lint/correctness/noInnerDeclarations: Keep legacy function-scoped var behavior stable in this runtime file. */
 /**
- * TempETA runtime JSDoc (small safe step).
- *
- * This comment block exists in the runtime file but should not be used as a
- * source for generated API documentation (see `temp_eta.docs.js`).
- *
- * @ignore
- * @class TempETAViewModel
- * @classdesc Knockout view model for the Temperature ETA plugin.
- */
-
-/**
  * Type documentation lives in `temp_eta.docs.js` (non-runtime) to keep this file runtime-focused.
  */
 $(() => {
+    /**
+     * Read an attribute from a jQuery element, with a fallback for missing or empty values.
+     *
+     * @param {jQuery} $el - Element to read from.
+     * @param {string} name - Attribute name.
+     * @param {*} fallback - Returned when the attribute is missing or empty.
+     * @returns {*} Attribute value or fallback.
+     */
     function _attrOr($el, name, fallback) {
         var v = $el?.length ? $el.attr(name) : null;
         if (v === undefined || v === null || v === "") {
@@ -29,6 +27,13 @@ $(() => {
         return v;
     }
 
+    /**
+     * Show a PNotify message, or an alert when PNotify is not available.
+     *
+     * @param {string} type - PNotify type, e.g. `success` or `error`.
+     * @param {string} title - Title.
+     * @param {string} text - Message.
+     */
     function _notify(type, title, text) {
         if (window.PNotify) {
             new PNotify({title: title, text: text, type: type});
@@ -37,6 +42,15 @@ $(() => {
         }
     }
 
+    /**
+     * Show a small auto-hiding toast in the top right corner.
+     *
+     * @param {string} type - PNotify type.
+     * @param {string} title - Title.
+     * @param {string} text - Message.
+     * @param {number} [delayMs] - Display time, default 6000 ms.
+     * @param {string} [extraClass] - Extra CSS class for the toast.
+     */
     function _toast(type, title, text, delayMs, extraClass) {
         if (window.PNotify) {
             var delay =
@@ -62,6 +76,14 @@ $(() => {
         }
     }
 
+    /**
+     * Ask for confirmation with OctoPrint's dialog helper, or `confirm()` as fallback.
+     *
+     * @param {string} title - Dialog title.
+     * @param {string} text - Question.
+     * @param {Function} onYes - Called when confirmed.
+     * @param {Function} [onNo] - Called when cancelled.
+     */
     function _confirmAction(title, text, onYes, onNo) {
         try {
             if (typeof window.showConfirmationDialog === "function") {
@@ -202,9 +224,20 @@ $(() => {
         });
     });
 
+    /**
+     * View model behind the navbar, sidebar, tab and settings of Temperature ETA.
+     *
+     * @param {Array} parameters - Injected settings, printer state, printer profiles and login state view models.
+     */
     function TempETAViewModel(parameters) {
         var self = this;
 
+        /**
+         * Translate a string with OctoPrint's gettext when available.
+         *
+         * @param {string} msgid - Source string.
+         * @returns {string} Translation or the source string.
+         */
         function _gettext(msgid) {
             if (typeof window !== "undefined" && typeof window.gettext === "function") {
                 return window.gettext(msgid);
@@ -230,6 +263,12 @@ $(() => {
             return false;
         });
 
+        /**
+         * Find the settings object that holds `plugins.temp_eta` and `appearance`; its nesting
+         * differs between OctoPrint versions.
+         *
+         * @returns {?Object} Settings root.
+         */
         self._resolveSettingsRoot = () => {
             // OctoPrint versions can differ in how the settings model is nested.
             // We want an object where `plugins.temp_eta.*` and `appearance.*` exist.
@@ -259,6 +298,11 @@ $(() => {
         self.printerState = parameters[1];
         self.printerProfiles = parameters[2];
 
+        /**
+         * Return the plugin's settings container, or null before the dialog is rendered.
+         *
+         * @returns {?jQuery} Settings root element.
+         */
         self._getSettingsDialogRoot = () => {
             var $root = $("#settings_plugin_temp_eta");
             if (!$root.length) {
@@ -267,6 +311,7 @@ $(() => {
             return $root.length ? $root : null;
         };
 
+        /** Bind the lazily injected settings template once (custom bindings). */
         self._bindSettingsIfNeeded = () => {
             // With custom_bindings=True the settings template is injected lazily when the
             // settings dialog opens. Bind it then, and guard against double-binding.
@@ -300,6 +345,11 @@ $(() => {
             }
         };
 
+        /**
+         * Read the localized validation messages from the settings template.
+         *
+         * @returns {Object} Message templates by kind.
+         */
         self._getValidationMessages = () => {
             var $m = $("#temp_eta_validation_messages");
             return {
@@ -328,6 +378,13 @@ $(() => {
             };
         };
 
+        /**
+         * Fill `{name}` placeholders in a validation message.
+         *
+         * @param {string} template - Message with placeholders.
+         * @param {Object} [params] - Values by placeholder name.
+         * @returns {string} Message.
+         */
         self._formatValidationMessage = (template, params) => {
             var msg = String(template || "");
             params = params || {};
@@ -337,6 +394,11 @@ $(() => {
             return msg;
         };
 
+        /**
+         * Remove the error state and message from a settings input.
+         *
+         * @param {Element} inputEl - Input element.
+         */
         self._clearValidationForInput = (inputEl) => {
             var $input = $(inputEl); // nosemgrep: jquery-insecure-selector
             $input.removeAttr("aria-invalid");
@@ -346,6 +408,12 @@ $(() => {
             $controls.find(".temp-eta-validation-error").remove();
         };
 
+        /**
+         * Mark a settings input as invalid and show the message next to it.
+         *
+         * @param {Element} inputEl - Input element.
+         * @param {string} message - Error text.
+         */
         self._setValidationForInput = (inputEl, message) => {
             var $input = $(inputEl); // nosemgrep: jquery-insecure-selector
             $input.attr("aria-invalid", "true");
@@ -358,9 +426,19 @@ $(() => {
                 .appendTo($controls);
         };
 
+        /**
+         * @param {*} v - Value to check.
+         * @returns {boolean} True for undefined, null and blank strings.
+         */
         self._isEmptyValue = (v) =>
             v === undefined || v === null || String(v).trim() === "";
 
+        /**
+         * Parse a finite number.
+         *
+         * @param {*} v - Raw value.
+         * @returns {?number} The number, or null.
+         */
         self._parseFiniteNumber = (v) => {
             var n = parseFloat(v);
             if (!Number.isFinite(n)) {
@@ -369,6 +447,12 @@ $(() => {
             return n;
         };
 
+        /**
+         * Validate one numeric settings input against its min and max attributes.
+         *
+         * @param {Element} inputEl - Input element.
+         * @returns {boolean} True when valid.
+         */
         self._validateNumberInput = (inputEl) => {
             var $input = $(inputEl); // nosemgrep: jquery-insecure-selector
             self._clearValidationForInput(inputEl);
@@ -437,6 +521,11 @@ $(() => {
             return true;
         };
 
+        /**
+         * Validate every numeric field in the settings dialog.
+         *
+         * @returns {boolean} True when all are valid; saving is blocked otherwise.
+         */
         self._validateAllSettingsNumbers = () => {
             var $root = self._getSettingsDialogRoot();
             if (!$root) {
@@ -479,6 +568,11 @@ $(() => {
             return ok;
         };
 
+        /**
+         * Validate numeric inputs live while the user types.
+         *
+         * @param {Element} rootEl - Settings container.
+         */
         self._installSettingsValidationHandlers = (rootEl) => {
             if (!rootEl) {
                 return;
@@ -494,6 +588,7 @@ $(() => {
             });
         };
 
+        /** Remove the Knockout bindings from the settings container when the dialog closes. */
         self._unbindSettingsIfBound = () => {
             var $root = self._getSettingsDialogRoot();
             if (!$root) {
@@ -509,6 +604,7 @@ $(() => {
             $(rootEl).removeData("tempEtaKoBound");
         };
 
+        /** Bind the settings template, retrying while OctoPrint is still injecting it. */
         self._bindSettingsWithRetry = () => {
             // The settings content is injected lazily; retry a few times to catch it.
             var attempts = 0;
@@ -532,6 +628,14 @@ $(() => {
             tick();
         };
 
+        /**
+         * Bind an element that may appear later, once, retrying until it exists.
+         *
+         * @param {string} selector - Element selector.
+         * @param {string} dataFlag - Data attribute that marks the element as bound.
+         * @param {number} [maxAttempts] - Retries, default 10.
+         * @param {number} [delayMs] - Delay between retries, default 100 ms.
+         */
         self._bindElementOnce = (selector, dataFlag, maxAttempts, delayMs) => {
             var attempts = 0;
             var maxA = typeof maxAttempts === "number" ? maxAttempts : 10;
@@ -579,6 +683,7 @@ $(() => {
             tick();
         };
 
+        /** Hook into the settings dialog's open and close events once. */
         self._installSettingsDialogHooks = () => {
             if (self._settingsDialogHooksInstalled) {
                 return;
@@ -601,6 +706,7 @@ $(() => {
             });
         };
 
+        /** Bind the sidebar wrapper lazily, because OctoPrint may inject it after binding. */
         self._ensureSidebarBound = () => {
             // Sidebar DOM can be injected after the initial viewmodel binding;
             // bind it lazily and only once. Bind the OctoPrint-generated wrapper
@@ -616,6 +722,7 @@ $(() => {
             );
         };
 
+        /** `_ensureSidebarBound`, at most once per short interval. */
         self._throttledEnsureSidebarBound = (() => {
             var last = 0;
             return () => {
@@ -634,6 +741,9 @@ $(() => {
         self.heaters = ko.observableArray([]);
         self.heaterData = {}; // Maps heater name to {eta, actual, target}
 
+        /**
+         * @returns {boolean} True when the plugin's debug logging setting is on.
+         */
         self._isFrontendDebugEnabled = () => {
             var ps = self._pluginSettings();
             if (!ps?.debug_logging) {
@@ -648,6 +758,7 @@ $(() => {
             }
         };
 
+        /** Log to the browser console when debug logging is on, rate-limited per key. */
         self._debugLog = (() => {
             var lastByKey = {};
             return (key, message, payload, minIntervalMs) => {
@@ -678,7 +789,11 @@ $(() => {
         self._audioContext = null;
         self._soundLastPlayedByKey = {};
 
-        // The MQTT settings tab, shared with other plugins (temp_eta-mqtt.js).
+        /**
+         * The MQTT settings tab, shared with other plugins (temp_eta-mqtt.js).
+         *
+         * @returns {string[]} Heaters of the current printer profile for the MQTT tab.
+         */
         self._mqttHeaters = () => {
             var profile = null;
             try {
@@ -751,6 +866,9 @@ $(() => {
             gettext: gettext
         });
 
+        /**
+         * @returns {string} `bands` (by remaining time) or `status` (fixed colours per state).
+         */
         self._getColorMode = () => {
             var ps = self._pluginSettings();
             if (!ps?.color_mode) {
@@ -765,6 +883,13 @@ $(() => {
             }
         };
 
+        /**
+         * Read a string from a value or observable.
+         *
+         * @param {*} value - Value or observable.
+         * @param {string} defaultValue - Returned for empty values.
+         * @returns {string} The string.
+         */
         self._readKoString = (value, defaultValue) => {
             try {
                 if (typeof value === "function") {
@@ -779,9 +904,15 @@ $(() => {
             return defaultValue;
         };
 
-        // Read a CSS custom property (with fallback). Used so the Flot chart,
-        // which paints onto a <canvas> that CSS cannot reach, can pick up the
-        // theme-agnostic grid/label colours defined in temp_eta.less.
+        /**
+         * Read a CSS custom property (with fallback). Used so the Flot chart,
+         * which paints onto a <canvas> that CSS cannot reach, can pick up the
+         * theme-agnostic grid/label colours defined in temp_eta.less.
+         *
+         * @param {string} name - CSS custom property, e.g. `--temp-eta-grid`.
+         * @param {string} fallback - Returned when the property is not set.
+         * @returns {string} Colour value.
+         */
         self._readCssVar = (name, fallback) => {
             try {
                 var root = document?.documentElement;
@@ -796,8 +927,12 @@ $(() => {
             }
         };
 
-        // Resolve the configured status colors (with sensible fallbacks). Used
-        // for the historical chart line color so it follows the user's theme.
+        /**
+         * Resolve the configured status colors (with sensible fallbacks). Used
+         * for the historical chart line color so it follows the user's theme.
+         *
+         * @returns {Object} Colours for `heating`, `cooling` and `idle`.
+         */
         self._getStatusColors = () => {
             var ps = self._pluginSettings();
             return {
@@ -807,6 +942,7 @@ $(() => {
             };
         };
 
+        /** Write the configured status colours into CSS custom properties. */
         self._applyStatusColorVariables = () => {
             var ps = self._pluginSettings();
             if (!ps) {
@@ -830,6 +966,7 @@ $(() => {
             }
         };
 
+        /** Re-apply the status colours whenever the colour settings change. */
         self._setupExtendedSettingsSubscriptions = () => {
             var ps = self._pluginSettings();
             if (!ps) {
@@ -859,6 +996,9 @@ $(() => {
             }
         };
 
+        /**
+         * @returns {boolean} True when sound alerts are switched on.
+         */
         self._isSoundEnabled = () => {
             var ps = self._pluginSettings();
             if (!ps) {
@@ -870,6 +1010,9 @@ $(() => {
             return readKoBool(ps.sound_enabled, false);
         };
 
+        /**
+         * @returns {boolean} True when toast notifications are switched on.
+         */
         self._isNotificationEnabled = () => {
             var ps = self._pluginSettings();
             if (!ps) {
@@ -881,6 +1024,10 @@ $(() => {
             return readKoBool(ps.notification_enabled, false);
         };
 
+        /**
+         * @param {string} eventKey - `target_reached` or `cooldown_finished`.
+         * @returns {boolean} True when this event shows a toast.
+         */
         self._isNotificationEventEnabled = (eventKey) => {
             var ps = self._pluginSettings();
             if (!ps) {
@@ -895,6 +1042,9 @@ $(() => {
             return false;
         };
 
+        /**
+         * @returns {number} How long a toast stays, in milliseconds.
+         */
         self._getNotificationTimeoutMs = () => {
             var ps = self._pluginSettings();
             var s = 6.0;
@@ -907,6 +1057,9 @@ $(() => {
             return Math.max(1000, Math.min(60000, s * 1000.0));
         };
 
+        /**
+         * @returns {number} Minimum time between two toasts, in milliseconds.
+         */
         self._getNotificationMinIntervalMs = () => {
             var ps = self._pluginSettings();
             var s = 10.0;
@@ -919,6 +1072,13 @@ $(() => {
             return s * 1000.0;
         };
 
+        /**
+         * Show a toast for a heater event, respecting the settings and the rate limit.
+         *
+         * @param {string} heaterName - Heater id, e.g. `bed`.
+         * @param {string} eventKey - `target_reached` or `cooldown_finished`.
+         * @param {number} displayTargetC - Target shown in the message, in °C.
+         */
         self._notifyEvent = (heaterName, eventKey, displayTargetC) => {
             if (!self._isNotificationEnabled()) {
                 return;
@@ -979,6 +1139,10 @@ $(() => {
             _toast(type, title, text, self._getNotificationTimeoutMs(), toastClass);
         };
 
+        /**
+         * @param {string} eventKey - `target_reached` or `cooldown_finished`.
+         * @returns {boolean} True when this event plays a sound.
+         */
         self._isSoundEventEnabled = (eventKey) => {
             var ps = self._pluginSettings();
             if (!ps) {
@@ -993,6 +1157,9 @@ $(() => {
             return false;
         };
 
+        /**
+         * @returns {number} Volume between 0 and 1.
+         */
         self._getSoundVolume = () => {
             var ps = self._pluginSettings();
             var v = 0.5;
@@ -1005,6 +1172,9 @@ $(() => {
             return Math.max(0, Math.min(1, v));
         };
 
+        /**
+         * @returns {number} Minimum time between two sounds, in milliseconds.
+         */
         self._getSoundMinIntervalMs = () => {
             var ps = self._pluginSettings();
             var s = 10.0;
@@ -1017,6 +1187,11 @@ $(() => {
             return s * 1000.0;
         };
 
+        /**
+         * Create the Web Audio context on first use.
+         *
+         * @returns {?AudioContext} The context, or null when unsupported.
+         */
         self._ensureAudioContext = () => {
             if (self._audioContext) {
                 return self._audioContext;
@@ -1033,6 +1208,12 @@ $(() => {
             }
         };
 
+        /**
+         * Build the URL of a sound file shipped with the plugin.
+         *
+         * @param {string} fileName - File in `static/sounds/`.
+         * @returns {string} URL.
+         */
         self._getStaticSoundUrl = (fileName) => {
             // Prefer OctoPrint's helper if available; fall back to a relative URL.
             // Static files are served from /plugin/<identifier>/static/...
@@ -1051,6 +1232,12 @@ $(() => {
             return `/plugin/temp_eta/static/sounds/${encodeURIComponent(fileName)}`;
         };
 
+        /**
+         * Play a sound file; browsers may block this until the user has interacted with the page.
+         *
+         * @param {string} fileName - File in `static/sounds/`.
+         * @returns {boolean} False when playback could not start.
+         */
         self._playSoundFile = (fileName) => {
             // HTMLAudio playback. This may be blocked by autoplay policies.
             try {
@@ -1070,6 +1257,11 @@ $(() => {
             }
         };
 
+        /**
+         * Play a short generated beep through Web Audio, the fallback when files cannot play.
+         *
+         * @param {Object} [opts] - Options such as `force` and `volume`.
+         */
         self._playBeep = (opts) => {
             var options = opts || {};
             var force = !!options.force;
@@ -1142,6 +1334,12 @@ $(() => {
             }
         };
 
+        /**
+         * Play the sound for a heater event, respecting the settings and the rate limit.
+         *
+         * @param {string} heaterName - Heater id.
+         * @param {string} eventKey - `target_reached` or `cooldown_finished`.
+         */
         self._playSoundEvent = (heaterName, eventKey) => {
             var nowMs = Date.now();
             var k = `${String(heaterName)}:${String(eventKey)}`;
@@ -1164,6 +1362,10 @@ $(() => {
             self._playBeep({});
         };
 
+        /**
+         * Settings button: play the test sound, regardless of the master switch, so the
+         * browser unlocks audio playback.
+         */
         self.testSound = () => {
             // The test button should work regardless of master enable state to help
             // browsers unlock audio playback on user interaction.
@@ -1175,6 +1377,7 @@ $(() => {
             self._playSoundFile("heating_done.wav");
         };
 
+        /** Settings button: show a sample toast. */
         self.testNotification = () => {
             var title = self._i18nAttrOr(
                 "data-notify-target-reached-title",
@@ -1202,6 +1405,13 @@ $(() => {
 
         self._notificationLastShownByKey = {};
 
+        /**
+         * Read a boolean from a value or observable.
+         *
+         * @param {*} value - Value or observable.
+         * @param {boolean} defaultValue - Returned when unreadable.
+         * @returns {boolean} The value.
+         */
         function readKoBool(value, defaultValue) {
             try {
                 if (typeof value === "function") {
@@ -1225,6 +1435,13 @@ $(() => {
             return !!defaultValue;
         }
 
+        /**
+         * Read a finite number from a value or observable.
+         *
+         * @param {*} value - Value or observable.
+         * @param {number} defaultValue - Returned when unreadable.
+         * @returns {number} The value.
+         */
         function readKoNumber(value, defaultValue) {
             try {
                 var v = value;
@@ -1243,6 +1460,12 @@ $(() => {
             return defaultValue;
         }
 
+        /**
+         * Return the plugin's settings observables, preferring a fresh settings root because
+         * OctoPrint may replace it after saving.
+         *
+         * @returns {?Object} `settings.plugins.temp_eta`.
+         */
         self._pluginSettings = () => {
             try {
                 // IMPORTANT: prefer a fresh settings root (OctoPrint may replace the
@@ -1294,6 +1517,10 @@ $(() => {
             }
         };
 
+        /**
+         * @param {string} component - `navbar`, `sidebar` or `tab`.
+         * @returns {boolean} True when that placement is switched on.
+         */
         self.isComponentEnabled = (component) => {
             var ps = self._pluginSettings();
             if (!ps) {
@@ -1318,6 +1545,9 @@ $(() => {
             return true;
         };
 
+        /**
+         * @returns {boolean} True when progress bars are shown.
+         */
         self.isProgressBarsEnabled = () => {
             var ps = self._pluginSettings();
             if (!ps) {
@@ -1332,6 +1562,9 @@ $(() => {
             return readKoBool(ps.show_progress_bars, true);
         };
 
+        /**
+         * @returns {boolean} True when the history graph is switched on.
+         */
         self.isHistoricalGraphEnabled = () => {
             var ps = self._pluginSettings();
             if (!ps) {
@@ -1346,6 +1579,9 @@ $(() => {
             return readKoBool(ps.show_historical_graph, false);
         };
 
+        /**
+         * @returns {number} Time span of the history graph, in seconds.
+         */
         self.getHistoricalGraphWindowSeconds = () => {
             var ps = self._pluginSettings();
             var seconds = 180;
@@ -1361,6 +1597,10 @@ $(() => {
             return seconds;
         };
 
+        /**
+         * @param {Object} heater - Heater model.
+         * @returns {boolean} True when the graph for this heater has data to show.
+         */
         self.isHistoricalGraphVisible = (heater) => {
             if (!self.isHistoricalGraphEnabled()) {
                 return false;
@@ -1386,6 +1626,14 @@ $(() => {
             return true;
         };
 
+        /**
+         * Add a sample to a heater's client-side graph buffer, pruned to the graph window.
+         *
+         * @param {Object} heaterObj - Heater model.
+         * @param {number} tsSec - Sample time in epoch seconds.
+         * @param {number} actualC - Measured temperature in °C.
+         * @param {?number} targetC - Target temperature in °C.
+         */
         self._recordHeaterHistory = (heaterObj, tsSec, actualC, targetC) => {
             if (!heaterObj) {
                 return;
@@ -1443,6 +1691,11 @@ $(() => {
             }
         };
 
+        /**
+         * Clear all graph buffers, e.g. after the history was reset on the server.
+         *
+         * @param {Object} [info] - Details of the reset message.
+         */
         self._resetHistoricalGraphState = (info) => {
             var heaterKeys = [];
             try {
@@ -1480,6 +1733,14 @@ $(() => {
         // renders reuse setData()/draw() instead of re-instantiating the plot.
         self._flotPlots = {};
 
+        /**
+         * Decide whether a heater is still heating; idle covers no target and at or above target.
+         *
+         * @param {?number} etaValue - Current ETA.
+         * @param {number} actualC - Measured temperature in °C.
+         * @param {number} targetC - Target in °C.
+         * @returns {boolean} True while heating.
+         */
         self._isHeaterHeatingNow = (etaValue, actualC, targetC) => {
             // "Idle" in the UI should cover: no active target or already at/above target.
             // Use a small epsilon to avoid flicker around the target.
@@ -1493,8 +1754,13 @@ $(() => {
             return targetC - actualC > eps;
         };
 
-        // Convert a stored °C value into the user's active display unit so the
-        // Flot axis matches the rest of the plugin (°C or °F).
+        /**
+         * Convert a stored °C value into the user's active display unit so the
+         * Flot axis matches the rest of the plugin (°C or °F).
+         *
+         * @param {number} tempC - Temperature in °C.
+         * @returns {?number} Value in the display unit, or null.
+         */
         self._displayTemp = (tempC) => {
             if (!Number.isFinite(tempC)) {
                 return null;
@@ -1505,9 +1771,13 @@ $(() => {
             return tempC;
         };
 
-        // Render (or update) the per-heater Flot temperature-history chart.
-        // Replaces the previous hand-rolled SVG graph with OctoPrint's bundled
-        // Flot library, matching the look of the OctoPrint-PandaBreath chart.
+        /**
+         * Render (or update) the per-heater Flot temperature-history chart.
+         * Replaces the previous hand-rolled SVG graph with OctoPrint's bundled
+         * Flot library, matching the look of the OctoPrint-PandaBreath chart.
+         *
+         * @param {Object} heaterObj - Heater model with its graph buffer.
+         */
         self._renderHistoricalGraph = (heaterObj) => {
             if (!heaterObj || !window.jQuery || typeof $.plot !== "function") {
                 return;
@@ -1681,6 +1951,9 @@ $(() => {
             return `${mins}:${pad(secs)}`;
         };
 
+        /**
+         * @returns {string} The temperature display setting; `octoprint` follows OctoPrint.
+         */
         self._getTempDisplayMode = () => {
             var ps = self._pluginSettings();
             if (!ps?.temp_display) {
@@ -1696,6 +1969,9 @@ $(() => {
             }
         };
 
+        /**
+         * @returns {boolean} OctoPrint's "show Fahrenheit too" appearance setting.
+         */
         self._getShowFahrenheitAlso = () => {
             try {
                 return (
@@ -1708,6 +1984,12 @@ $(() => {
             }
         };
 
+        /**
+         * Format a temperature in the display unit, like OctoPrint does.
+         *
+         * @param {number} temp - Temperature in °C.
+         * @returns {string} Display text.
+         */
         self.formatTempDisplay = (temp) => {
             // Prefer OctoPrint's helper if available to keep formatting consistent.
             var mode = self._getTempDisplayMode();
@@ -1737,16 +2019,36 @@ $(() => {
             return `${c}°C (${f}°F)`;
         };
 
+        /**
+         * @param {number} celsius - Temperature in °C.
+         * @returns {number} Temperature in °F.
+         */
         self._cToF = (celsius) => (celsius * 9.0) / 5.0 + 32.0;
 
+        /**
+         * @param {number} fahrenheit - Temperature in °F.
+         * @returns {number} Temperature in °C.
+         */
         self._fToC = (fahrenheit) => ((fahrenheit - 32.0) * 5.0) / 9.0;
 
-        // Delta conversions (used for settings like threshold_start which represent
-        // a temperature difference, not an absolute temperature).
+        /**
+         * Delta conversions (used for settings like threshold_start which represent
+         * a temperature difference, not an absolute temperature).
+         *
+         * @param {number} deltaC - Difference in °C.
+         * @returns {number} Difference in °F.
+         */
         self._cDeltaToF = (deltaC) => (deltaC * 9.0) / 5.0;
 
+        /**
+         * @param {number} deltaF - Difference in °F.
+         * @returns {number} Difference in °C.
+         */
         self._fDeltaToC = (deltaF) => (deltaF * 5.0) / 9.0;
 
+        /**
+         * @returns {string} `c` or `f`: the unit the heating threshold is entered in.
+         */
         self._effectiveThresholdUnit = () => {
             var ps = self._pluginSettings();
             if (!ps?.threshold_unit) {
@@ -1821,7 +2123,7 @@ $(() => {
             }
         });
 
-        // Block settings save if any numeric fields are invalid.
+        /** Block settings save if any numeric fields are invalid. */
         self.onSettingsBeforeSave = () => self._validateAllSettingsNumbers();
 
         /**
@@ -2058,6 +2360,12 @@ $(() => {
             }
         };
 
+        /**
+         * Target shown for a heater: the heating target, or the cool-down target while cooling.
+         *
+         * @param {Object} heater - Heater model.
+         * @returns {number} Target in °C, or NaN.
+         */
         self._effectiveDisplayTargetC = (heater) => {
             if (!heater) {
                 return NaN;
@@ -2080,6 +2388,12 @@ $(() => {
             return heater.target ? parseFloat(heater.target()) : NaN;
         };
 
+        /**
+         * Format "actual / target" for a heater.
+         *
+         * @param {Object} heater - Heater model.
+         * @returns {string} Display text.
+         */
         self.formatTempPair = (heater) => {
             if (!heater) {
                 return "";
@@ -2107,6 +2421,12 @@ $(() => {
          */
         self.isETAVisible = (eta) => eta !== null && eta !== undefined && eta >= 1;
 
+        /**
+         * CSS class of a countdown: colour band by remaining time, or the state colour.
+         *
+         * @param {Object} heater - Heater model.
+         * @returns {string} Class name.
+         */
         self.getETAClass = (heater) => {
             if (!heater?.eta) return "hidden";
 
@@ -2155,6 +2475,10 @@ $(() => {
             return true;
         };
 
+        /**
+         * @param {Object} heater - Heater model.
+         * @returns {boolean} True when the tab shows a progress bar for this heater.
+         */
         self.isTabProgressVisible = (heater) => {
             if (!self.isProgressVisible(heater)) {
                 return false;
@@ -2167,6 +2491,12 @@ $(() => {
             return self._isHeaterHeatingNow(eta, actual, target);
         };
 
+        /**
+         * Progress from the start temperature to the target.
+         *
+         * @param {Object} heater - Heater model.
+         * @returns {number} Percent from 0 to 100.
+         */
         self.getProgressPercent = (heater) => {
             if (!self.isProgressVisible(heater)) {
                 return 0;
@@ -2210,6 +2540,10 @@ $(() => {
             return pct;
         };
 
+        /**
+         * @param {Object} heater - Heater model.
+         * @returns {string} CSS class of the progress bar.
+         */
         self.getProgressBarClass = (heater) => {
             if (self._getColorMode() === "status") {
                 if (heater?.etaKind && heater.etaKind() === "cooling") {
@@ -2261,6 +2595,10 @@ $(() => {
             return _gettext("Idle");
         };
 
+        /**
+         * @param {Object} heater - Heater model.
+         * @returns {string} CSS class for a heater without countdown.
+         */
         self.getHeaterIdleClass = (heater) => {
             if (heater?.etaKind && heater.etaKind() === "cooling") {
                 return "eta-cooling";
@@ -2268,6 +2606,12 @@ $(() => {
             return "eta-idle";
         };
 
+        /**
+         * Sort heaters: tools first in number order, then bed, then chamber.
+         *
+         * @param {Object[]} heaters - Heater models.
+         * @returns {Object[]} Sorted copy.
+         */
         self.sortHeaters = (heaters) =>
             heaters.slice().sort((a, b) => {
                 var nameA = a.name;
@@ -2295,6 +2639,10 @@ $(() => {
                 return orderA - orderB;
             });
 
+        /**
+         * @param {string} heaterName - Heater id.
+         * @returns {string} Font Awesome icon class.
+         */
         self.getHeaterIcon = (heaterName) => {
             if (heaterName === "bed") {
                 return "fa-bed";
@@ -2327,6 +2675,7 @@ $(() => {
             () => self.isComponentEnabled("navbar") && self.visibleHeaters().length > 0
         );
 
+        /** Show or hide navbar, sidebar and tab according to the settings and the heaters known. */
         self._applyComponentVisibility = () => {
             var showSidebar =
                 self.isComponentEnabled("sidebar") && self.displayHeaters().length > 0;
@@ -2343,6 +2692,7 @@ $(() => {
             }
         };
 
+        /** Re-apply the placement visibility whenever a related setting changes. */
         self._setupVisibilitySubscriptions = () => {
             var ps = self._pluginSettings();
             if (!ps) {
@@ -2391,11 +2741,14 @@ $(() => {
             return columns;
         });
 
+        /** OctoPrint callback; nothing to do before binding. */
         self.onBeforeBinding = () => {};
 
-        // Force a re-render of every heater chart, bypassing the per-heater
-        // throttle. Used when the history sub-tab becomes visible so Flot can
-        // measure the now-laid-out container even without a temperature update.
+        /**
+         * Force a re-render of every heater chart, bypassing the per-heater
+         * throttle. Used when the history sub-tab becomes visible so Flot can
+         * measure the now-laid-out container even without a temperature update.
+         */
         self._forceRenderAllGraphs = () => {
             var keys = [];
             try {
@@ -2412,11 +2765,13 @@ $(() => {
             }
         };
 
-        // Debounced wrapper around _forceRenderAllGraphs for high-frequency
-        // triggers (window resize). Resize fires many events per second and
-        // _forceRenderAllGraphs bypasses the per-heater render throttle, so
-        // without debouncing each event would force a full, expensive Flot
-        // re-render and cause UI jank. Coalesce bursts into a single redraw.
+        /**
+         * Debounced wrapper around _forceRenderAllGraphs for high-frequency
+         * triggers (window resize). Resize fires many events per second and
+         * _forceRenderAllGraphs bypasses the per-heater render throttle, so
+         * without debouncing each event would force a full, expensive Flot
+         * re-render and cause UI jank. Coalesce bursts into a single redraw.
+         */
         self._debouncedForceRenderAllGraphs = () => {
             if (self._forceRenderDebounceTimer) {
                 window.clearTimeout(self._forceRenderDebounceTimer);
@@ -2427,6 +2782,7 @@ $(() => {
             }, 150);
         };
 
+        /** OctoPrint callback: set up visibility, settings hooks and graph re-rendering. */
         self.onAfterBinding = () => {
             self._setupVisibilitySubscriptions();
             self._installSettingsDialogHooks();
@@ -2453,11 +2809,13 @@ $(() => {
             }
         };
 
+        /** OctoPrint callback: bind the settings template and refresh the MQTT tab. */
         self.onSettingsShown = () => {
             self._bindSettingsWithRetry();
             self.mqtt.refresh();
         };
 
+        /** OctoPrint callback: unbind the settings template. */
         self.onSettingsHidden = () => {
             self._unbindSettingsIfBound();
         };
