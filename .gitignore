@@ -2,7 +2,6 @@
 *.pyo
 *.swp
 *.swo
-*~
 .DS_Store
 *.egg-info
 dist
@@ -10,33 +9,5 @@ build
 .venv
 __pycache__
 .pytest_cache
-.coverage
-coverage.xml
-htmlcov
 *.log
-.idea
-.vscode
 *.bak
-.ruff_cache/
-
-# Local-only linter config (not used by CI/Codacy)
-.markdownlint.json
-
-# Node deps for the JSDoc generation in docs.yml
-node_modules/
-
-# Documentation build artifacts
-out
-
-# Development-only folders (not for GitHub)
-.drafts/
-.local/
-.notes/
-.ideas/
-.codacy/
-.cache/
-.claude/
-
-#Ignore vscode AI rules
-.github/instructions/codacy.instructions.md
-.github/copilot-instructions.md
