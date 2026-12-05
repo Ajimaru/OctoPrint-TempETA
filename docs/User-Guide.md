@@ -6,6 +6,8 @@ Temperature ETA shows how long it will take until the bed, the hotend or the cha
 its target, and after printing, how long until it has cooled down. Settings are described on
 the [Configuration](Configuration.md) page.
 
+The interface follows OctoPrint's language setting; English and German are included.
+
 ## Where the countdowns appear
 
 <img src="../assets/img/sidebar.png" width="300" alt="Sidebar with countdowns and progress bars for tool and bed">

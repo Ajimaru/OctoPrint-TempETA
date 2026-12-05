@@ -33,6 +33,7 @@ CI runs the tests on OctoPrint 1.x and 2.x with every supported Python version (
 | `octoprint_temp_eta/static/js/temp_eta.docs.js` | Type definitions for the documentation; not loaded by OctoPrint.             |
 | `octoprint_temp_eta/static/less/`, `css/`     | LESS source and the compiled stylesheet that ships.                             |
 | `tests/`                                      | pytest suite: calculator, MQTT, plugin behaviour.                               |
+| `translations/`                               | Babel catalogs (see `translations/README.txt`).                                 |
 
 The shipped stylesheet is the pre-compiled `css/temp_eta.css`, because OctoPrint only
 compiles LESS when a compiler is present. After editing the LESS source, regenerate it with
@@ -291,8 +292,24 @@ protection), `tests/test_mqtt_publisher.py` and `tests/test_mqttcore.py` the MQT
 
 ## Translations
 
-English and German are included. The catalogs are managed with pybabel
-(`translations/README.txt`); CI checks that they match the source strings.
+English and German are included; the interface follows OctoPrint's language setting.
+
+- Templates mark text with `{{ _("…") }}`, the JavaScript with `gettext()`. Sentences with
+  values use placeholders, `_.sprintf(gettext("… %(name)s …"), {name: …})`, never concatenated
+  pieces. In templates a literal `%` is written `%%`.
+- `gettext` only exists once OctoPrint has started: call it inside functions or getters, never
+  while a script loads.
+- The view model wraps gettext as `_gettext`/`_ngettext` and the MQTT module receives it as
+  `t()`; `babel.cfg` lists both as keywords. An `en` catalog exists as well.
+- Strings OctoPrint itself translates (Save, Cancel, …) take OctoPrint's German wording. All
+  catalogs are merged at runtime, so a different translation would also change OctoPrint's own
+  interface.
+- The catalogs are `translations/messages.pot` and
+  `translations/<locale>/LC_MESSAGES/messages.po` with its compiled `.mo`. Both files are copied
+  to `octoprint_temp_eta/translations/`: templates read the `.mo`, the JavaScript strings come
+  from the `.po`. `translations/README.txt` has the pybabel commands.
+- The Translations job of the CI workflow fails when `messages.pot` or a catalog no longer
+  matches the sources.
 
 ## Releases
 
