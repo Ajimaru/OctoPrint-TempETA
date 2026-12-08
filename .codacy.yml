@@ -1,10 +1,12 @@
 ---
-# Paths Codacy does not analyse; shared by all plugins.
+# Paths Codacy does not analyse; shared by all plugins. This file cannot switch
+# tools or rules on or off: that is done in the Codacy coding standard.
+# Codacy reads it from the default branch only. Globs use Java syntax.
 exclude_paths:
   - "tests/**"
   - "**/test/**"
   - "docs/**"
-  - "scripts/**"
+  - ".github/**"
   - "translations/**"
   - "**/translations/**"
   - "archive/**"
@@ -12,13 +14,12 @@ exclude_paths:
   - "**/vendor/**"
   - "**/*.min.js"
   - "**/*.min.css"
-  - "package.json"
-  - "package-lock.json"
 
-tools:
-  - name: opengrep
+# Repo-specific tool exclusions.
+engines:
+  opengrep:
     exclude_paths:
       - "octoprint_temp_eta/static/js/**"
-  - name: eslint
+  eslint-8:
     exclude_paths:
       - "octoprint_temp_eta/static/js/temp_eta.docs.js"
