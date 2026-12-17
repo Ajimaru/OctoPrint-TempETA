@@ -1755,6 +1755,28 @@ $(() => {
         };
 
         /**
+         * Decide whether a heater that is off has cooled down to its goal. Uses the same
+         * limits as the backend: in threshold mode the hysteresis is added to the goal,
+         * in ambient mode the goal already contains it.
+         *
+         * @param {number} actualC - Measured temperature in °C.
+         * @param {?number} goalC - Cool-down goal in °C.
+         * @param {?string} mode - `threshold` or `ambient`.
+         * @returns {boolean} True once the goal is reached.
+         */
+        self._isCooldownGoalReached = (actualC, goalC, mode) => {
+            if (!Number.isFinite(actualC) || !Number.isFinite(goalC)) {
+                return false;
+            }
+            var ps = self._pluginSettings();
+            var band =
+                mode === "ambient" || !ps
+                    ? 0
+                    : readKoNumber(ps.cooldown_hysteresis_c, 1.0);
+            return actualC <= goalC + band;
+        };
+
+        /**
          * Convert a stored °C value into the user's active display unit so the
          * Flot axis matches the rest of the plugin (°C or °F).
          *
@@ -2188,7 +2210,8 @@ $(() => {
                         _history: [],
                         _lastGraphRenderMs: 0,
                         _targetReachedNotifiedFor: null,
-                        _targetReachedNotifiedForNotification: null
+                        _targetReachedNotifiedForNotification: null,
+                        _cooldownPending: false
                     };
                     self.heaters.push(self.heaterData[heater]);
                     self._debugLog(
@@ -2321,13 +2344,28 @@ $(() => {
                         }
                     }
 
-                    var prevCooling = prevEtaKind === "cooling";
-                    var nowCooling = etaKind === "cooling";
+                    // The ETA also goes away while a heater that is off holds its
+                    // temperature, so only the goal itself ends a cool-down.
+                    if (targetNow > 0) {
+                        heaterObj._cooldownPending = false;
+                    } else if (etaKind === "cooling") {
+                        heaterObj._cooldownPending = true;
+                    }
+                    var cooldownFinished =
+                        heaterObj._cooldownPending &&
+                        self._isCooldownGoalReached(
+                            actualNow,
+                            normalizedCooldown,
+                            data.cooldown_mode
+                        );
+                    if (cooldownFinished) {
+                        heaterObj._cooldownPending = false;
+                    }
+
                     if (
                         self._isSoundEnabled() &&
                         self._isSoundEventEnabled("cooldown_finished") &&
-                        prevCooling &&
-                        !nowCooling
+                        cooldownFinished
                     ) {
                         self._playSoundEvent(heater, "cooldown_finished");
                     }
@@ -2335,16 +2373,13 @@ $(() => {
                     if (
                         self._isNotificationEnabled() &&
                         self._isNotificationEventEnabled("cooldown_finished") &&
-                        prevCooling &&
-                        !nowCooling
+                        cooldownFinished
                     ) {
-                        // Prefer the explicit cooldown target if provided, otherwise fall back
-                        // to the current "effective" target.
-                        var t = cooldownTarget;
-                        if (!Number.isFinite(t) || t === null) {
-                            t = targetNow;
-                        }
-                        self._notifyEvent(heater, "cooldown_finished", t);
+                        self._notifyEvent(
+                            heater,
+                            "cooldown_finished",
+                            normalizedCooldown
+                        );
                     }
                 } catch (_e) {
                     // ignore
