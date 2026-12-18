@@ -9,10 +9,12 @@ broker restarts. Integration is read-only: the plugin subscribes only to those
 announcements and cannot be controlled via MQTT.
 """
 
+from __future__ import annotations
+
 import json
 import threading
 import time
-from typing import Any, Callable, Optional
+from typing import Any, Callable, ClassVar
 
 from .mqttcore import (
     DEFAULT_PREFIX,
@@ -47,7 +49,7 @@ class MqttPublisher:
     """
 
     # object-id -> (display name, extra Home Assistant discovery config attributes)
-    SENSOR_DEFINITIONS = {
+    SENSOR_DEFINITIONS: ClassVar[dict[str, tuple[str, dict[str, Any]]]] = {
         "eta_seconds": (
             "ETA",
             {
@@ -112,28 +114,28 @@ class MqttPublisher:
         self._retain = False
         self._publish_interval = 1.0
         self._started = False
-        self._heaters: Callable[[], list[str]] = lambda: []
+        self._heaters: Callable[[], list[str]] = list
 
         # State tracking for state transition events.
         # Publish throttling is tracked per heater: a shared timestamp would let
         # the first heater in every broadcast batch consume the publish slot and
         # permanently starve the others.
         self._last_published_time: dict[str, float] = {}
-        self._last_heater_state: dict[str, Optional[str]] = {}
-        self._last_heater_target: dict[str, Optional[float]] = {}
+        self._last_heater_state: dict[str, str | None] = {}
+        self._last_heater_target: dict[str, float | None] = {}
         # Last ETA message per heater, sent again after a reconnect.
         self._last_payloads: dict[str, dict[str, Any]] = {}
 
         self._stop = threading.Event()
-        self._thread: Optional[threading.Thread] = None
+        self._thread: threading.Thread | None = None
 
     # ------------------------------------------------------------ lifecycle
 
     def initialize(
         self,
         plugin_manager: Any,
-        lwt: Optional[str] = None,
-        heaters: Optional[Callable[[], list[str]]] = None,
+        lwt: str | None = None,
+        heaters: Callable[[], list[str]] | None = None,
     ) -> None:
         """Take the OctoPrint-MQTT helpers and subscribe.
 
@@ -237,7 +239,7 @@ class MqttPublisher:
     def _safe_heaters(self) -> list[str]:
         try:
             return list(self._heaters() or [])
-        except Exception as e:  # pylint: disable=broad-except
+        except Exception as e:  # noqa: BLE001  # pylint: disable=broad-except
             self._logger.debug("Could not determine the heaters: %s", str(e))
             return []
 
@@ -295,11 +297,11 @@ class MqttPublisher:
     def publish_eta_update(
         self,
         heater: str,
-        eta: Optional[float],
-        eta_kind: Optional[str],
-        target: Optional[float],
-        actual: Optional[float],
-        cooldown_target: Optional[float] = None,
+        eta: float | None,
+        eta_kind: str | None,
+        target: float | None,
+        actual: float | None,
+        cooldown_target: float | None = None,
     ) -> None:
         """Publish ETA update for a heater.
 
@@ -333,9 +335,12 @@ class MqttPublisher:
             elif target is not None and actual is not None:
                 if abs(target - actual) <= AT_TARGET_ENTER_DELTA:
                     current_state = "at_target"
-                elif cooldown_target is not None and actual is not None:
-                    if abs(cooldown_target - actual) <= AT_TARGET_ENTER_DELTA:
-                        current_state = "cooled_down"
+                elif (
+                    cooldown_target is not None
+                    and actual is not None
+                    and abs(cooldown_target - actual) <= AT_TARGET_ENTER_DELTA
+                ):
+                    current_state = "cooled_down"
 
             last_state = self._last_heater_state.get(heater)
             target_unchanged = target == self._last_heater_target.get(heater)
@@ -347,13 +352,20 @@ class MqttPublisher:
             # stays the same, keep the last state instead of dropping to "no
             # state"; otherwise the state sensor flaps and every return to the
             # same state publishes another state_change.
-            if current_state is None and last_state is not None and target_unchanged:
-                if last_state != "at_target" or (
-                    target is not None
-                    and actual is not None
-                    and abs(target - actual) <= AT_TARGET_HOLD_DELTA
-                ):
-                    current_state = last_state
+            if (
+                current_state is None
+                and last_state is not None
+                and target_unchanged
+                and (
+                    last_state != "at_target"
+                    or (
+                        target is not None
+                        and actual is not None
+                        and abs(target - actual) <= AT_TARGET_HOLD_DELTA
+                    )
+                )
+            ):
+                current_state = last_state
 
             # Detect state transitions
             state_changed = last_state != current_state

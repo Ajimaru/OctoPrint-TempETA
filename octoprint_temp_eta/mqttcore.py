@@ -82,7 +82,7 @@ def lwtTopic(globalGet):
     def setting(name, default):
         try:
             value = globalGet(["plugins", "mqtt", "publish", name])
-        except Exception:
+        except Exception:  # noqa: BLE001
             value = None
         return default if value is None else value
 
@@ -97,7 +97,7 @@ def lwtTopic(globalGet):
 class Identity:
     """Where an instance publishes; equal identities use the same topics."""
 
-    __slots__ = ("node", "base", "instance", "slug", "append", "prefix", "discovery")
+    __slots__ = ("append", "base", "discovery", "instance", "node", "prefix", "slug")
 
     def __init__(
         self,
@@ -248,7 +248,7 @@ class MqttCore:
         helpers = None
         try:
             helpers = pluginManager.get_helpers("mqtt", "mqtt_publish", "mqtt_subscribe")
-        except Exception as error:
+        except Exception as error:  # noqa: BLE001
             self._logger.debug("Could not query the MQTT plugin helpers: %s", error)
         helpers = helpers or {}
         with self._lock:
@@ -394,7 +394,7 @@ class MqttCore:
             result = self._publish(
                 topic, payload, retained=retained, qos=self._qos, allow_queueing=False
             )
-        except Exception as error:
+        except Exception as error:  # noqa: BLE001
             if not self._failing:
                 self._logger.warning("Publishing to MQTT failed: %s", error)
             self._failing = True
@@ -534,7 +534,7 @@ class MqttCore:
                 continue
             try:
                 self._subscribe(topic, callback)
-            except Exception as error:
+            except Exception as error:  # noqa: BLE001
                 self._logger.warning("Subscribing to %s failed: %s", topic, error)
                 continue
             self._subscribed.add((kind, topic))

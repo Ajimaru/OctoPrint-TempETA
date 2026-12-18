@@ -6,6 +6,8 @@ and runtime hooks used by OctoPrint.
 
 # pylint: disable=line-too-long
 
+from __future__ import annotations
+
 import json
 import math
 import re
@@ -16,7 +18,7 @@ from collections.abc import Mapping, Sequence
 from importlib.metadata import PackageNotFoundError
 from importlib.metadata import version as _pkg_version
 from pathlib import Path
-from typing import Any, Optional, Protocol, runtime_checkable
+from typing import Any, Protocol, runtime_checkable
 
 # Non-fatal error types tolerated in defensive paths. The temperature callback,
 # settings access and persistence run inside OctoPrint's core loops and must
@@ -81,7 +83,7 @@ try:
     # octoprint.filemanager when it is the first of the two imported (only
     # hit outside a running server, e.g. in tests). Importing filemanager
     # first breaks the cycle; harmless on 1.x.
-    import octoprint.filemanager  # type: ignore # noqa: F401
+    import octoprint.filemanager  # type: ignore
     import octoprint.printer as octoprint_printer  # type: ignore
 except ModuleNotFoundError:  # pragma: no cover
 
@@ -241,7 +243,7 @@ class TempETAPlugin(
 
         # MQTT publisher (created in initialize(); delegates publishing to
         # the OctoPrint-MQTT plugin)
-        self._mqtt_publisher: Optional[MqttPublisher] = None
+        self._mqtt_publisher: MqttPublisher | None = None
 
         # Number of temperature samples to keep per heater.
         # This is configurable via settings (history_size). We cache the active
@@ -252,7 +254,7 @@ class TempETAPlugin(
         # Persist history per printer profile (file per profile id).
         # Note: ETA uses only the most recent seconds of history, so we keep
         # persistence bounded by both maxlen and a max-age filter on load.
-        self._active_profile_id: Optional[str] = None
+        self._active_profile_id: str | None = None
         # Persistence backoff to reduce SD card wear in long-running phases
         # where the target is never reached.
         # Backoff sequence after phase reset: 30s -> 60s -> 120s -> 240s -> 300s (cap).
@@ -295,7 +297,7 @@ class TempETAPlugin(
         # If the user doesn't provide an ambient temperature, we rely on the
         # lowest temperature observed while the heater target is OFF (within a
         # reasonable range) as a proxy for ambient.
-        self._cooldown_ambient_baseline: dict[str, Optional[float]] = {
+        self._cooldown_ambient_baseline: dict[str, float | None] = {
             "bed": None,
             "tool0": None,
             "chamber": None,
@@ -474,7 +476,7 @@ class TempETAPlugin(
         if publisher is not None:
             publisher.shutdown()
 
-    def get_sorting_key(self, context: Optional[str] = None) -> Optional[int]:
+    def get_sorting_key(self, context: str | None = None) -> int | None:
         """Shut down before OctoPrint-MQTT disconnects, so offline still goes out."""
         if context == "ShutdownPlugin.on_shutdown":
             return 1
@@ -493,7 +495,7 @@ class TempETAPlugin(
             )
         return self._legacy_mqtt_instance(self._settings.get(["_config_version"]))
 
-    def _legacy_mqtt_instance(self, version: Optional[int]) -> tuple[str, bool]:
+    def _legacy_mqtt_instance(self, version: int | None) -> tuple[str, bool]:
         """Instance name and switch from the settings before version 3.
 
         Up to then the topic carried the appearance name or a custom
@@ -893,7 +895,7 @@ class TempETAPlugin(
                     self._last_persist_size_warning_time = now
                     self._logger.warning(
                         "Persisted history JSON exceeds cap (%d > %d bytes); trimming history",
-                        int(len(json_bytes)),
+                        len(json_bytes),
                         int(max_bytes),
                     )
 
@@ -1439,15 +1441,15 @@ class TempETAPlugin(
 
     def on_printer_send_current_data(self, _data):
         """Stub: Called when current printer data is sent (required by callback interface)."""
-        return None
+        return
 
     def on_printer_add_log(self, _data):
         """Stub: Called when log entry is added (required by callback interface)."""
-        return None
+        return
 
     def on_printer_add_message(self, _data):
         """Stub: Called when printer message is added (required by callback interface)."""
-        return None
+        return
 
     def on_event(self, event, _payload):
         """Handle OctoPrint events to keep UI state consistent.
@@ -1735,7 +1737,7 @@ class TempETAPlugin(
         except _EXPECTED_ERRORS:
             return 120.0
 
-    def _get_cooldown_threshold_target_c(self, heater_name: str) -> Optional[float]:
+    def _get_cooldown_threshold_target_c(self, heater_name: str) -> float | None:
         """Return fixed cooldown target (threshold mode) for a heater."""
         key = None
         if heater_name == "bed":
@@ -1759,7 +1761,7 @@ class TempETAPlugin(
         except _EXPECTED_ERRORS:
             return None
 
-    def _get_cooldown_ambient_c(self, heater_name: str) -> Optional[float]:
+    def _get_cooldown_ambient_c(self, heater_name: str) -> float | None:
         """Return ambient temperature for ambient-mode.
 
         If a user-provided ambient temp is not set, fall back to a conservative
@@ -1810,7 +1812,7 @@ class TempETAPlugin(
         actual_c: float,
         mode: str,
         hysteresis_c: float,
-    ) -> Optional[float]:
+    ) -> float | None:
         """Return the cooldown goal temperature displayed in the UI."""
         _ = actual_c
         if mode == "ambient":
@@ -1829,7 +1831,7 @@ class TempETAPlugin(
         display_target_c: float,
         mode: str,
         hysteresis_c: float,
-    ) -> Optional[float]:
+    ) -> float | None:
         """Calculate cooldown ETA in seconds."""
         if not math.isfinite(actual_c) or not math.isfinite(display_target_c):
             return None
@@ -1853,7 +1855,7 @@ class TempETAPlugin(
 
     def _calculate_cooldown_linear_eta(
         self, heater_name: str, goal_c: float
-    ) -> Optional[float]:
+    ) -> float | None:
         """Linear cooldown ETA from recent slope."""
         hist = self._cooldown_history.get(heater_name)
         if not hist:
@@ -1879,7 +1881,7 @@ class TempETAPlugin(
                 "window=%.0fs hist=%d",
                 str(heater_name),
                 float(window),
-                int(len(hist)),
+                len(hist),
             )
             return None
 
@@ -1913,7 +1915,7 @@ class TempETAPlugin(
 
     def _calculate_cooldown_exponential_eta(
         self, heater_name: str, ambient_c: float, goal_c: float
-    ) -> Optional[float]:
+    ) -> float | None:
         """Exponential cooldown ETA (Newton's law of cooling)."""
         hist = self._cooldown_history.get(heater_name)
         if not hist:
@@ -2031,7 +2033,7 @@ class TempETAPlugin(
         """Return the settings format version for migration handling."""
         return 3
 
-    def on_settings_migrate(self, target: int, current: Optional[int]) -> None:
+    def on_settings_migrate(self, target: int, current: int | None) -> None:
         """Migrate stored plugin settings to the current format.
 
         Version 2 delegates the MQTT broker connection to the OctoPrint-MQTT
@@ -2062,7 +2064,7 @@ class TempETAPlugin(
         if current is None or current < 3:
             self._migrate_mqtt_instance(current)
 
-    def _migrate_mqtt_instance(self, current: Optional[int]) -> None:
+    def _migrate_mqtt_instance(self, current: int | None) -> None:
         """Version 3: an instance name plus a switch replace the appearance flag."""
         if self._settings.get(["mqtt_instance_name"]) is None:
             name, append = self._legacy_mqtt_instance(current)
@@ -2078,7 +2080,7 @@ class TempETAPlugin(
                     pass
             self._settings.set([key], None)
 
-    def _get_appearance_name(self) -> Optional[str]:
+    def _get_appearance_name(self) -> str | None:
         """Get the printer's appearance name from OctoPrint settings.
 
         Returns:
@@ -2089,7 +2091,7 @@ class TempETAPlugin(
             appearance_name = self._settings.global_get(["appearance", "name"])
             if appearance_name and isinstance(appearance_name, str):
                 return appearance_name.strip()
-        except Exception as e:  # pylint: disable=broad-exception-caught
+        except Exception as e:  # noqa: BLE001  # pylint: disable=broad-exception-caught
             # Defensive: reading appearance is best-effort, never break startup.
             self._logger.debug("Failed to read appearance name: %s", str(e))
         return None
@@ -2176,7 +2178,7 @@ class TempETAPlugin(
             key: str,
             min_value: float,
             max_value: float,
-            default: Optional[float] = None,
+            default: float | None = None,
         ) -> None:
             """Clamp data[key] to [min_value, max_value].
 
@@ -2201,7 +2203,7 @@ class TempETAPlugin(
             key: str,
             min_value: int,
             max_value: int,
-            default: Optional[int] = None,
+            default: int | None = None,
         ) -> None:
             """Clamp data[key] to [min_value, max_value].
 
@@ -2291,8 +2293,8 @@ class TempETAPlugin(
     def _send_history_reset_message(
         self,
         reason: str,
-        old_profile_id: Optional[str] = None,
-        profile_id: Optional[str] = None,
+        old_profile_id: str | None = None,
+        profile_id: str | None = None,
     ) -> None:
         """Tell the frontend to clear any client-side history/graph state.
 
