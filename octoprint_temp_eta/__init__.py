@@ -2089,7 +2089,7 @@ class TempETAPlugin(
             appearance_name = self._settings.global_get(["appearance", "name"])
             if appearance_name and isinstance(appearance_name, str):
                 return appearance_name.strip()
-        except Exception as e:  # pylint: disable=broad-exception-caught
+        except Exception as e:  # noqa: BLE001  # pylint: disable=broad-exception-caught
             # Defensive: reading appearance is best-effort, never break startup.
             self._logger.debug("Failed to read appearance name: %s", str(e))
         return None

@@ -12,7 +12,7 @@ announcements and cannot be controlled via MQTT.
 import json
 import threading
 import time
-from typing import Any, Callable, Optional
+from typing import Any, Callable, ClassVar, Optional
 
 from .mqttcore import (
     DEFAULT_PREFIX,
@@ -47,7 +47,7 @@ class MqttPublisher:
     """
 
     # object-id -> (display name, extra Home Assistant discovery config attributes)
-    SENSOR_DEFINITIONS = {
+    SENSOR_DEFINITIONS: ClassVar[dict[str, tuple[str, dict[str, Any]]]] = {
         "eta_seconds": (
             "ETA",
             {
@@ -237,7 +237,7 @@ class MqttPublisher:
     def _safe_heaters(self) -> list[str]:
         try:
             return list(self._heaters() or [])
-        except Exception as e:  # pylint: disable=broad-except
+        except Exception as e:  # noqa: BLE001  # pylint: disable=broad-except
             self._logger.debug("Could not determine the heaters: %s", str(e))
             return []
 
