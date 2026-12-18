@@ -9,5 +9,6 @@ build
 .venv
 __pycache__
 .pytest_cache
+.coverage
 *.log
 *.bak
