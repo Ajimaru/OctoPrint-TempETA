@@ -4,7 +4,6 @@ Contains the main plugin class, fallback stubs for type checking environments,
 and runtime hooks used by OctoPrint.
 """
 
-# flake8: noqa
 # pylint: disable=line-too-long
 
 import json
@@ -14,6 +13,8 @@ import threading
 import time
 from collections import deque
 from collections.abc import Mapping, Sequence
+from importlib.metadata import PackageNotFoundError
+from importlib.metadata import version as _pkg_version
 from pathlib import Path
 from typing import Any, Optional, Protocol, runtime_checkable
 
@@ -29,9 +30,10 @@ _EXPECTED_ERRORS = (
     ValueError,
 )
 
+# Version lives in pyproject.toml; read it back from the package metadata.
 try:
-    from ._version import VERSION
-except ImportError:  # pragma: no cover - fallback if _version.py is missing
+    VERSION = _pkg_version("octoprint-temp-eta")
+except PackageNotFoundError:  # pragma: no cover - package not installed
     VERSION = "0.0.0+unknown"
 
 try:
@@ -44,6 +46,9 @@ except ModuleNotFoundError:  # pragma: no cover
 
         class StartupPlugin:
             """Stub for octoprint.plugin.StartupPlugin."""
+
+        class ShutdownPlugin:
+            """Stub for octoprint.plugin.ShutdownPlugin."""
 
         class TemplatePlugin:
             """Stub for octoprint.plugin.TemplatePlugin."""
@@ -91,27 +96,16 @@ except ModuleNotFoundError:  # pragma: no cover
 
 # OctoPrint's mixin base classes don't ship type information. Provide typed
 # aliases so Pylance accepts them as valid base classes.
-StartupPluginBase: type[Any] = getattr(
-    octoprint.plugin, "StartupPlugin", object
-)  # type: ignore[attr-defined]
-TemplatePluginBase: type[Any] = getattr(
-    octoprint.plugin, "TemplatePlugin", object
-)  # type: ignore[attr-defined]
-SettingsPluginBase: type[Any] = getattr(
-    octoprint.plugin, "SettingsPlugin", object
-)  # type: ignore[attr-defined]
-AssetPluginBase: type[Any] = getattr(
-    octoprint.plugin, "AssetPlugin", object
-)  # type: ignore[attr-defined]
+StartupPluginBase: type[Any] = getattr(octoprint.plugin, "StartupPlugin", object)  # type: ignore[attr-defined]
+ShutdownPluginBase: type[Any] = getattr(octoprint.plugin, "ShutdownPlugin", object)  # type: ignore[attr-defined]
+TemplatePluginBase: type[Any] = getattr(octoprint.plugin, "TemplatePlugin", object)  # type: ignore[attr-defined]
+SettingsPluginBase: type[Any] = getattr(octoprint.plugin, "SettingsPlugin", object)  # type: ignore[attr-defined]
+AssetPluginBase: type[Any] = getattr(octoprint.plugin, "AssetPlugin", object)  # type: ignore[attr-defined]
 EventHandlerPluginBase: type[Any] = getattr(
     octoprint.plugin, "EventHandlerPlugin", object
 )  # type: ignore[attr-defined]
-SimpleApiPluginBase: type[Any] = getattr(
-    octoprint.plugin, "SimpleApiPlugin", object
-)  # type: ignore[attr-defined]
-PrinterCallbackBase: type[Any] = getattr(
-    octoprint_printer, "PrinterCallback", object
-)  # type: ignore[attr-defined]
+SimpleApiPluginBase: type[Any] = getattr(octoprint.plugin, "SimpleApiPlugin", object)  # type: ignore[attr-defined]
+PrinterCallbackBase: type[Any] = getattr(octoprint_printer, "PrinterCallback", object)  # type: ignore[attr-defined]
 
 try:
     from flask import jsonify  # type: ignore
@@ -132,6 +126,7 @@ except ModuleNotFoundError:  # pragma: no cover
 
 
 from .mqtt_publisher import MqttPublisher
+from .mqttcore import defaultInstanceName, lwtTopic
 
 try:
     from . import calculator  # type: ignore
@@ -205,6 +200,7 @@ class PrinterLike(Protocol):
 class TempETAPlugin(
     PrinterCallbackBase,
     StartupPluginBase,
+    ShutdownPluginBase,
     TemplatePluginBase,
     SettingsPluginBase,
     AssetPluginBase,
@@ -243,8 +239,8 @@ class TempETAPlugin(
         self._last_heater_support_decision = {}
         self._heater_supported_cache: dict[str, bool] = {}
 
-        # MQTT publisher (initialized in on_after_startup when logger is
-        # available; delegates publishing to the OctoPrint-MQTT plugin)
+        # MQTT publisher (created in initialize(); delegates publishing to
+        # the OctoPrint-MQTT plugin)
         self._mqtt_publisher: Optional[MqttPublisher] = None
 
         # Number of temperature samples to keep per heater.
@@ -453,32 +449,82 @@ class TempETAPlugin(
         # Load persisted history for the active printer profile.
         self._switch_active_profile_if_needed(force=True)
 
-        # Initialize MQTT publishing via the OctoPrint-MQTT plugin helper
+        # The settings migration ran after initialize(); apply its result.
+        self._configure_mqtt_publisher()
+
+    def initialize(self) -> None:
+        """Set up MQTT publishing via the OctoPrint-MQTT plugin helper.
+
+        Subscribed here: OctoPrint-MQTT connects later and subscribes then.
+        """
         self._mqtt_publisher = MqttPublisher(
             self._logger, plugin_version=str(getattr(self, "_plugin_version", ""))
         )
-        self._mqtt_publisher.initialize(self._plugin_manager)
         self._configure_mqtt_publisher()
-        self._mqtt_publisher.publish_discovery(self._get_discovery_heaters())
+        self._mqtt_publisher.initialize(
+            self._plugin_manager,
+            lwt=lwtTopic(self._settings.global_get),
+            heaters=self._get_discovery_heaters,
+        )
+        self._mqtt_publisher.start_timer()
+
+    def on_shutdown(self) -> None:
+        """Mark the instance offline on the broker."""
+        publisher = self._mqtt_publisher
+        if publisher is not None:
+            publisher.shutdown()
+
+    def get_sorting_key(self, context: Optional[str] = None) -> Optional[int]:
+        """Shut down before OctoPrint-MQTT disconnects, so offline still goes out."""
+        if context == "ShutdownPlugin.on_shutdown":
+            return 1
+        return None
+
+    def _mqtt_instance(self) -> tuple[str, bool]:
+        """The MQTT instance name and whether topics carry it.
+
+        Until the settings migration stored them (it runs after initialize()),
+        they are derived the way the migration will.
+        """
+        name = self._settings.get(["mqtt_instance_name"])
+        if name is not None:
+            return str(name).strip(), bool(
+                self._settings.get_boolean(["mqtt_append_instance"])
+            )
+        return self._legacy_mqtt_instance(self._settings.get(["_config_version"]))
+
+    def _legacy_mqtt_instance(self, version: Optional[int]) -> tuple[str, bool]:
+        """Instance name and switch from the settings before version 3.
+
+        Up to then the topic carried the appearance name or a custom
+        identifier, or nothing; keeping that keeps topics and entity ids.
+        """
+        use_appearance = self._settings.get(["mqtt_use_appearance_name"])
+        custom = str(self._settings.get(["mqtt_custom_identifier"]) or "").strip()
+        appearance = self._get_appearance_name()
+        if version is None and use_appearance is None and not custom:
+            # A new installation: the instance title, else the host name.
+            return defaultInstanceName(appearance), True
+        if use_appearance is not False and appearance:
+            return appearance, True
+        if custom:
+            return custom, True
+        return "", False
 
     def _configure_mqtt_publisher(self) -> None:
         """Configure the MQTT publisher with current settings."""
         if self._mqtt_publisher is None:
             return
 
+        instance_name, append_instance = self._mqtt_instance()
         mqtt_settings = {
             "mqtt_enabled": self._settings.get_boolean(["mqtt_enabled"]),
             "mqtt_base_topic": self._settings.get(["mqtt_base_topic"]),
-            "mqtt_use_appearance_name": self._settings.get_boolean(
-                ["mqtt_use_appearance_name"]
-            ),
-            "mqtt_appearance_name": self._get_appearance_name(),
-            "mqtt_custom_identifier": self._settings.get(["mqtt_custom_identifier"]),
+            "mqtt_instance_name": instance_name,
+            "mqtt_append_instance": append_instance,
             "mqtt_qos": self._settings.get_int(["mqtt_qos"]),
             "mqtt_retain": self._settings.get_boolean(["mqtt_retain"]),
-            "mqtt_publish_interval": self._settings.get_float(
-                ["mqtt_publish_interval"]
-            ),
+            "mqtt_publish_interval": self._settings.get_float(["mqtt_publish_interval"]),
             "mqtt_discovery_enabled": self._settings.get_boolean(
                 ["mqtt_discovery_enabled"]
             ),
@@ -590,9 +636,7 @@ class TempETAPlugin(
         with self._persist_state_lock:
             self._persist_phase_active = False
             self._persist_backoff_current_s = float(self._persist_backoff_reset_s)
-            self._next_persist_time = float(now) + float(
-                self._persist_backoff_current_s
-            )
+            self._next_persist_time = float(now) + float(self._persist_backoff_current_s)
             current_s = float(self._persist_backoff_current_s)
         self._debug_log_throttled(
             now,
@@ -611,9 +655,7 @@ class TempETAPlugin(
         with self._persist_state_lock:
             self._persist_phase_active = True
             self._persist_backoff_current_s = float(self._persist_backoff_initial_s)
-            self._next_persist_time = float(now) + float(
-                self._persist_backoff_current_s
-            )
+            self._next_persist_time = float(now) + float(self._persist_backoff_current_s)
             current_s = float(self._persist_backoff_current_s)
         self._debug_log_throttled(
             now,
@@ -1013,9 +1055,7 @@ class TempETAPlugin(
                             str(heated_chamber),
                         )
                 except _EXPECTED_ERRORS:
-                    self._debug_log(
-                        "Profile summary unavailable id=%s", str(profile_id)
-                    )
+                    self._debug_log("Profile summary unavailable id=%s", str(profile_id))
 
             with self._lock:
                 # Swap the active profile id and replace history atomically so a
@@ -1236,7 +1276,7 @@ class TempETAPlugin(
 
         # Avoid eager f-string formatting in the hot path.
         try:
-            is_logger_debug = bool(getattr(self._logger, "isEnabledFor")(10))  # type: ignore[attr-defined]
+            is_logger_debug = bool(self._logger.isEnabledFor(10))  # type: ignore[attr-defined]
         except _EXPECTED_ERRORS:
             is_logger_debug = False
         if is_logger_debug:
@@ -1317,9 +1357,7 @@ class TempETAPlugin(
                                 float(actual),
                             )
 
-                        self._cooldown_history[heater_key].append(
-                            (current_time, actual)
-                        )
+                        self._cooldown_history[heater_key].append((current_time, actual))
                         recorded_cooldown_count += 1
 
                         # Track a baseline ambient temp while OFF.
@@ -1746,9 +1784,7 @@ class TempETAPlugin(
 
         now = time.time()
         window = max(self._cooldown_fit_window_seconds(), 60.0)
-        recent = [
-            temp for ts, temp in hist if ts > now - window and math.isfinite(temp)
-        ]
+        recent = [temp for ts, temp in hist if ts > now - window and math.isfinite(temp)]
         if len(recent) < 3:
             return None
 
@@ -1981,8 +2017,9 @@ class TempETAPlugin(
             # broker connection settings live in that plugin)
             "mqtt_enabled": False,
             "mqtt_base_topic": "octoprint/temp_eta",
-            "mqtt_use_appearance_name": True,
-            "mqtt_custom_identifier": "",
+            "mqtt_append_instance": True,
+            # None until the first start stores it, see _mqtt_instance().
+            "mqtt_instance_name": None,
             "mqtt_qos": 0,
             "mqtt_retain": False,
             "mqtt_publish_interval": 1.0,
@@ -1992,7 +2029,7 @@ class TempETAPlugin(
 
     def get_settings_version(self) -> int:
         """Return the settings format version for migration handling."""
-        return 2
+        return 3
 
     def on_settings_migrate(self, target: int, current: Optional[int]) -> None:
         """Migrate stored plugin settings to the current format.
@@ -2022,6 +2059,24 @@ class TempETAPlugin(
                 "Migrated MQTT settings: broker configuration is now handled "
                 "by the OctoPrint-MQTT plugin"
             )
+        if current is None or current < 3:
+            self._migrate_mqtt_instance(current)
+
+    def _migrate_mqtt_instance(self, current: Optional[int]) -> None:
+        """Version 3: an instance name plus a switch replace the appearance flag."""
+        if self._settings.get(["mqtt_instance_name"]) is None:
+            name, append = self._legacy_mqtt_instance(current)
+            self._settings.set(["mqtt_instance_name"], name)
+            self._settings.set(["mqtt_append_instance"], append)
+        remove = getattr(self._settings, "remove", None)
+        for key in ("mqtt_use_appearance_name", "mqtt_custom_identifier"):
+            if callable(remove):
+                try:
+                    remove([key])
+                    continue
+                except _EXPECTED_ERRORS:
+                    pass
+            self._settings.set([key], None)
 
     def _get_appearance_name(self) -> Optional[str]:
         """Get the printer's appearance name from OctoPrint settings.
@@ -2088,7 +2143,6 @@ class TempETAPlugin(
         was_enabled = bool(self._settings.get_boolean(["enabled"]))
         old_debug = bool(getattr(self, "_debug_logging_enabled", False))
         old_history_maxlen = self._read_history_maxlen_setting()
-        old_mqtt_identity = self._read_mqtt_identity()
         saved = octoprint.plugin.SettingsPlugin.on_settings_save(self, data)
         is_enabled = bool(self._settings.get_boolean(["enabled"]))
 
@@ -2107,42 +2161,10 @@ class TempETAPlugin(
         if was_enabled and not is_enabled:
             self._clear_all_heaters_frontend()
 
-        # Reconfigure the MQTT publisher with new settings
+        # Reconfigure the MQTT publisher; its next tick moves or clears topics
         self._configure_mqtt_publisher()
-        self._sync_mqtt_discovery(old_mqtt_identity)
 
         return saved if isinstance(saved, dict) else {}
-
-    def _read_mqtt_identity(self) -> tuple[Any, ...]:
-        """Read the settings that define the MQTT topic/discovery identity."""
-        return (
-            bool(self._settings.get_boolean(["mqtt_enabled"])),
-            bool(self._settings.get_boolean(["mqtt_discovery_enabled"])),
-            self._settings.get(["mqtt_base_topic"]),
-            bool(self._settings.get_boolean(["mqtt_use_appearance_name"])),
-            self._settings.get(["mqtt_custom_identifier"]),
-            self._settings.get(["mqtt_discovery_prefix"]),
-        )
-
-    def _sync_mqtt_discovery(self, old_identity: tuple[Any, ...]) -> None:
-        """Clear/republish Home Assistant discovery configs after a save.
-
-        Retained discovery configs are cleared when MQTT/discovery was
-        disabled or the topic identity changed, then republished under the
-        new identity when still enabled.
-        """
-        publisher = self._mqtt_publisher
-        if publisher is None:
-            return
-
-        new_identity = self._read_mqtt_identity()
-        was_active = bool(old_identity[0] and old_identity[1])
-        is_active = bool(new_identity[0] and new_identity[1])
-
-        if was_active and (not is_active or old_identity != new_identity):
-            publisher.clear_retained_topics()
-        if is_active:
-            publisher.publish_discovery(self._get_discovery_heaters())
 
     def _sanitize_settings_payload(self, data: dict[str, Any]) -> None:
         """Sanitize posted settings values in-place.
@@ -2297,7 +2319,8 @@ class TempETAPlugin(
             dict: Dictionary with asset types and their file paths.
         """
         return {
-            "js": ["js/temp_eta.js"],
+            # temp_eta-mqtt.js is the MQTT settings tab shared with other plugins.
+            "js": ["js/temp_eta-mqtt.js", "js/temp_eta.js"],
             # Ship pre-compiled CSS rather than LESS: OctoPrint only compiles
             # LESS when a server-side compiler (lesscpy / Node lessc) is present,
             # which is not guaranteed on a pip-installed plugin. Without it the
@@ -2343,6 +2366,10 @@ class TempETAPlugin(
                     publisher is not None and publisher.is_mqtt_plugin_available()
                 ),
                 "mqtt_enabled": bool(self._settings.get_boolean(["mqtt_enabled"])),
+                "mqtt_status": publisher.status_info() if publisher else None,
+                "mqtt_instance_placeholder": self._mqtt_instance()[0]
+                or self._get_appearance_name()
+                or "",
             }
         )
 
@@ -2401,6 +2428,20 @@ class TempETAPlugin(
                 "user": "Ajimaru",
                 "repo": "OctoPrint-TempETA",
                 "current": self._plugin_version,
+                # Pre-releases are offered only on the pre-release channel; its key must
+                # differ from the stable branch, or OctoPrint treats the channel as stable.
+                "stable_branch": {
+                    "name": "Stable",
+                    "branch": "main",
+                    "commitish": ["main"],
+                },
+                "prerelease_branches": [
+                    {
+                        "name": "Pre-release",
+                        "branch": "prerelease",
+                        "commitish": ["main", "dev"],
+                    }
+                ],
                 # update method: pip
                 "pip": "https://github.com/Ajimaru/OctoPrint-TempETA/archive/{target_version}.zip",
             }
@@ -2415,7 +2456,7 @@ __plugin_description__ = (
 )
 __plugin_license__ = "AGPL-3.0-or-later"
 __plugin_version__ = VERSION
-__plugin_pythoncompat__ = ">=3.9,<4"
+__plugin_pythoncompat__ = ">=3.9,<3.16"
 __plugin_implementation__ = TempETAPlugin()
 
 __plugin_hooks__ = {

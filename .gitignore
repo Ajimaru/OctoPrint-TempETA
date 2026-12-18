@@ -2,7 +2,6 @@
 *.pyo
 *.swp
 *.swo
-*~
 .DS_Store
 *.egg-info
 dist
@@ -11,45 +10,5 @@ build
 __pycache__
 .pytest_cache
 .coverage
-coverage.xml
-htmlcov
 *.log
-.idea
-.vscode
 *.bak
-.ruff_cache/
-
-# Local-only Git hook configuration
-.pre-commit-config.yaml
-.githooks/
-
-# Local-only linter configs (not used by CI/Codacy)
-.pylintrc
-.markdownlint.json
-.stylelintrc.json
-
-# pre-commit/prettier temporary install artifacts
-node_modules/
-
-# Documentation build artifacts
-site/
-docs/api/javascript.md
-out
-
-# Development-only folders (not for GitHub)
-.drafts/
-.local/
-.notes/
-.ideas/
-.logs
-.development/
-.codacy/
-.venv-octoprint-*/
-.octoprint-master/
-.octoprint-devel/
-.cache/
-.claude/
-
-#Ignore vscode AI rules
-.github/instructions/codacy.instructions.md
-.github/copilot-instructions.md

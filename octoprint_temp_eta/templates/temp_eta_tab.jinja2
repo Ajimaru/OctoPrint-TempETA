@@ -2,10 +2,12 @@
     <h3>{{ _("Temperature ETA Monitor") }}</h3>
     <ul class="nav nav-tabs temp-eta-subtabs" id="temp_eta_subtabs">
         <li class="active">
-            <a href="#temp_eta_subtab_overview" data-toggle="tab">{{ _("Real-time Countdown") }}</a>
+            <a href="#temp_eta_subtab_overview"
+               data-toggle="tab">{{ _("Real-time Countdown") }}</a>
         </li>
         <li data-bind="visible: isHistoricalGraphEnabled()">
-            <a href="#temp_eta_subtab_history" data-toggle="tab">{{ _('Historical graph') }}</a>
+            <a href="#temp_eta_subtab_history"
+               data-toggle="tab">{{ _("Historical graph") }}</a>
         </li>
     </ul>
     <div class="tab-content temp-eta-subtab-content">
@@ -17,18 +19,21 @@
                     <div class="panel panel-default">
                         <div class="panel-heading">
                             <h4 class="panel-title">
-                                <i class="fa" data-bind="css: $parent.getHeaterIcon(name)"></i>
+                                <i class="fa"
+                                   data-bind="css: $parent.getHeaterIcon(name)"></i>
                                 <span data-bind="text: $parent.getHeaterLabel(name)"></span>
                             </h4>
                         </div>
                         <div class="panel-body">
-                            <div class="text-center" data-bind="if: $parent.isETAVisible(eta())">
+                            <div class="text-center"
+                                 data-bind="if: $parent.isETAVisible(eta())">
                                 <h2 class="eta-display"
                                     data-bind="text: $parent.formatETA(eta()), css: $parent.getETAClass($data)">
                                     --:--
                                 </h2>
                             </div>
-                            <div class="text-center" data-bind="ifnot: $parent.isETAVisible(eta())">
+                            <div class="text-center"
+                                 data-bind="ifnot: $parent.isETAVisible(eta())">
                                 <p class="text-muted"
                                    data-bind="text: $parent.getHeaterIdleText($data), css: $parent.getHeaterIdleClass($data)">
                                 </p>
@@ -78,7 +83,8 @@
                     <div class="panel panel-default">
                         <div class="panel-heading">
                             <h4 class="panel-title">
-                                <i class="fa" data-bind="css: $parent.getHeaterIcon(name)"></i>
+                                <i class="fa"
+                                   data-bind="css: $parent.getHeaterIcon(name)"></i>
                                 <span data-bind="text: $parent.getHeaterLabel(name)"></span>
                             </h4>
                         </div>

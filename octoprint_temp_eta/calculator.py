@@ -149,9 +149,7 @@ def calculate_linear_eta(
     # Least-squares slope over the whole window rather than just the first and
     # last sample: a single noisy reading (or a PID overshoot dip) would
     # otherwise swing the rate and make the countdown jump between updates.
-    fit = _linear_regression(
-        [row[0] - t0 for row in recent], [row[1] for row in recent]
-    )
+    fit = _linear_regression([row[0] - t0 for row in recent], [row[1] for row in recent])
     if fit is None:
         return None
 
@@ -361,9 +359,7 @@ def calculate_cooldown_linear_eta(
 
     # Least-squares over the window, matching the heating path: a single noisy
     # reading should not swing the cooldown countdown between updates.
-    fit = _linear_regression(
-        [row[0] - t0 for row in recent], [row[1] for row in recent]
-    )
+    fit = _linear_regression([row[0] - t0 for row in recent], [row[1] for row in recent])
     if fit is None:
         return None
 

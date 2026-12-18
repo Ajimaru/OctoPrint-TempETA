@@ -7,14 +7,14 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "octoprint-temp-eta"
-version = "0.9.3"
+version = "0.10.0"
 description = "OctoPrint plugin to show estimated time remaining for printer heating"
 authors = [
     {name = "Ajimaru", email = "ajimaru_gdr@pm.me"}
 ]
 readme = {file = "README.md", content-type = "text/markdown"}
 
-requires-python = ">=3.9, <4"
+requires-python = ">=3.9,<3.16"
 license = "AGPL-3.0-or-later"
 license-files = ["LICENSE"]
 
@@ -25,6 +25,8 @@ classifiers = [
     "Programming Language :: Python :: 3.11",
     "Programming Language :: Python :: 3.12",
     "Programming Language :: Python :: 3.13",
+    "Programming Language :: Python :: 3.14",
+    "Programming Language :: Python :: 3.15",
 ]
 
 # any additional requirements (besides OctoPrint) should be listed here.
@@ -39,7 +41,6 @@ include-package-data = true
 octoprint_temp_eta = [
     "translations/**/*.po",
     "translations/**/*.mo",
-    "translations/**/*.pot",
 ]
 
 [tool.setuptools.packages.find]
@@ -61,10 +62,5 @@ Issues = "https://github.com/Ajimaru/OctoPrint-TempETA/issues"
 develop = [
     "pytest>=7,<10",
     "pytest-cov",
-    "pre-commit>=3,<5",
-    "black>=24.0.0",
-    "isort>=5,<10",
-    "flake8>=7.0.0",
-    "Babel>=2,<3",
-    "polib>=1.2,<2"
+    "pre-commit"
 ]
