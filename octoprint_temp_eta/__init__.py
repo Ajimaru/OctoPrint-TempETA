@@ -83,7 +83,7 @@ try:
     # octoprint.filemanager when it is the first of the two imported (only
     # hit outside a running server, e.g. in tests). Importing filemanager
     # first breaks the cycle; harmless on 1.x.
-    import octoprint.filemanager  # type: ignore # noqa: F401
+    import octoprint.filemanager  # type: ignore
     import octoprint.printer as octoprint_printer  # type: ignore
 except ModuleNotFoundError:  # pragma: no cover
 
@@ -895,7 +895,7 @@ class TempETAPlugin(
                     self._last_persist_size_warning_time = now
                     self._logger.warning(
                         "Persisted history JSON exceeds cap (%d > %d bytes); trimming history",
-                        int(len(json_bytes)),
+                        len(json_bytes),
                         int(max_bytes),
                     )
 
@@ -1441,15 +1441,15 @@ class TempETAPlugin(
 
     def on_printer_send_current_data(self, _data):
         """Stub: Called when current printer data is sent (required by callback interface)."""
-        return None
+        return
 
     def on_printer_add_log(self, _data):
         """Stub: Called when log entry is added (required by callback interface)."""
-        return None
+        return
 
     def on_printer_add_message(self, _data):
         """Stub: Called when printer message is added (required by callback interface)."""
-        return None
+        return
 
     def on_event(self, event, _payload):
         """Handle OctoPrint events to keep UI state consistent.
@@ -1881,7 +1881,7 @@ class TempETAPlugin(
                 "window=%.0fs hist=%d",
                 str(heater_name),
                 float(window),
-                int(len(hist)),
+                len(hist),
             )
             return None
 

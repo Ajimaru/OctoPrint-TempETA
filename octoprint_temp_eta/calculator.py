@@ -307,18 +307,19 @@ def calculate_exponential_eta(
         return calculate_linear_eta(history, target)
 
     linear_eta = calculate_linear_eta(history, target)
-    if linear_eta is not None:
-        # Absolute slack keeps short ETAs (where a few seconds is a large
-        # ratio) from being rejected for no reason; the ratio catches the
-        # sustained over-estimates that a ratio-only guard let through.
-        if abs(eta - linear_eta) > EXP_SANITY_SLACK_S and (
+    # Absolute slack keeps short ETAs (where a few seconds is a large
+    # ratio) from being rejected for no reason; the ratio catches the
+    # sustained over-estimates that a ratio-only guard let through.
+    if (
+        linear_eta is not None
+        and abs(eta - linear_eta) > EXP_SANITY_SLACK_S
+        and (
             eta > linear_eta * EXP_SANITY_MAX_RATIO
             or eta * EXP_SANITY_MAX_RATIO < linear_eta
-        ):
-            _LOG.debug(
-                "Exponential ETA %.1fs rejected against linear %.1fs", eta, linear_eta
-            )
-            return linear_eta
+        )
+    ):
+        _LOG.debug("Exponential ETA %.1fs rejected against linear %.1fs", eta, linear_eta)
+        return linear_eta
 
     return eta
 

@@ -562,7 +562,9 @@ $(() => {
                     if (firstInvalid && typeof firstInvalid.focus === "function") {
                         firstInvalid.focus();
                     }
-                } catch (_e) {}
+                } catch (_e) {
+                    // Best effort; nothing to recover here.
+                }
             }
 
             return ok;
@@ -600,7 +602,9 @@ $(() => {
             }
             try {
                 ko.cleanNode(rootEl);
-            } catch (_e) {}
+            } catch (_e) {
+                // Best effort; nothing to recover here.
+            }
             $(rootEl).removeData("tempEtaKoBound");
         };
 
@@ -667,7 +671,9 @@ $(() => {
                             try {
                                 ko.applyBindings(self, el);
                                 $(el).data(dataFlag, true);
-                            } catch (_e) {}
+                            } catch (_e) {
+                                // Best effort; nothing to recover here.
+                            }
                         }
                     }
                     if ($(el).data(dataFlag)) {
@@ -780,7 +786,9 @@ $(() => {
                     } else {
                         console.debug(message);
                     }
-                } catch (_e) {}
+                } catch (_e) {
+                    // Best effort; nothing to recover here.
+                }
             };
         })();
 
@@ -981,7 +989,9 @@ $(() => {
                         if (obs && typeof obs.subscribe === "function") {
                             obs.subscribe(self._applyStatusColorVariables);
                         }
-                    } catch (_e) {}
+                    } catch (_e) {
+                        // Best effort; nothing to recover here.
+                    }
                 }
             );
 
@@ -1371,7 +1381,9 @@ $(() => {
             // browsers unlock audio playback on user interaction.
             try {
                 self.soundBlocked(false);
-            } catch (_e) {}
+            } catch (_e) {
+                // Best effort; nothing to recover here.
+            }
 
             // Try the file-based sound first; it will fall back to WebAudio.
             self._playSoundFile("heating_done.wav");
@@ -1431,7 +1443,9 @@ $(() => {
                 if (typeof value === "number") {
                     return value === 1;
                 }
-            } catch (_e) {}
+            } catch (_e) {
+                // Best effort; nothing to recover here.
+            }
             return !!defaultValue;
         }
 
@@ -1456,7 +1470,9 @@ $(() => {
                     return defaultValue;
                 }
                 return n;
-            } catch (_e) {}
+            } catch (_e) {
+                // Best effort; nothing to recover here.
+            }
             return defaultValue;
         }
 
@@ -1509,7 +1525,9 @@ $(() => {
                         dbg,
                         60000
                     );
-                } catch (_e) {}
+                } catch (_e) {
+                    // Best effort; nothing to recover here.
+                }
 
                 return ps;
             } catch (_e) {
@@ -2742,7 +2760,9 @@ $(() => {
                         if (obs && typeof obs.subscribe === "function") {
                             obs.subscribe(self._applyComponentVisibility);
                         }
-                    } catch (_e) {}
+                    } catch (_e) {
+                        // Best effort; nothing to recover here.
+                    }
                 }
             );
 
@@ -2753,7 +2773,9 @@ $(() => {
                 ) {
                     self.visibleHeaters.subscribe(self._applyComponentVisibility);
                 }
-            } catch (_e) {}
+            } catch (_e) {
+                // Best effort; nothing to recover here.
+            }
 
             try {
                 if (
@@ -2762,7 +2784,9 @@ $(() => {
                 ) {
                     self.displayHeaters.subscribe(self._applyComponentVisibility);
                 }
-            } catch (_e) {}
+            } catch (_e) {
+                // Best effort; nothing to recover here.
+            }
 
             self._applyComponentVisibility();
         };

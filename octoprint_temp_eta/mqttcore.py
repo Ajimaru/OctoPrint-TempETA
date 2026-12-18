@@ -97,7 +97,7 @@ def lwtTopic(globalGet):
 class Identity:
     """Where an instance publishes; equal identities use the same topics."""
 
-    __slots__ = ("node", "base", "instance", "slug", "append", "prefix", "discovery")
+    __slots__ = ("append", "base", "discovery", "instance", "node", "prefix", "slug")
 
     def __init__(
         self,

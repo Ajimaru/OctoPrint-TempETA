@@ -114,7 +114,7 @@ class MqttPublisher:
         self._retain = False
         self._publish_interval = 1.0
         self._started = False
-        self._heaters: Callable[[], list[str]] = lambda: []
+        self._heaters: Callable[[], list[str]] = list
 
         # State tracking for state transition events.
         # Publish throttling is tracked per heater: a shared timestamp would let
@@ -335,9 +335,12 @@ class MqttPublisher:
             elif target is not None and actual is not None:
                 if abs(target - actual) <= AT_TARGET_ENTER_DELTA:
                     current_state = "at_target"
-                elif cooldown_target is not None and actual is not None:
-                    if abs(cooldown_target - actual) <= AT_TARGET_ENTER_DELTA:
-                        current_state = "cooled_down"
+                elif (
+                    cooldown_target is not None
+                    and actual is not None
+                    and abs(cooldown_target - actual) <= AT_TARGET_ENTER_DELTA
+                ):
+                    current_state = "cooled_down"
 
             last_state = self._last_heater_state.get(heater)
             target_unchanged = target == self._last_heater_target.get(heater)
@@ -349,13 +352,20 @@ class MqttPublisher:
             # stays the same, keep the last state instead of dropping to "no
             # state"; otherwise the state sensor flaps and every return to the
             # same state publishes another state_change.
-            if current_state is None and last_state is not None and target_unchanged:
-                if last_state != "at_target" or (
-                    target is not None
-                    and actual is not None
-                    and abs(target - actual) <= AT_TARGET_HOLD_DELTA
-                ):
-                    current_state = last_state
+            if (
+                current_state is None
+                and last_state is not None
+                and target_unchanged
+                and (
+                    last_state != "at_target"
+                    or (
+                        target is not None
+                        and actual is not None
+                        and abs(target - actual) <= AT_TARGET_HOLD_DELTA
+                    )
+                )
+            ):
+                current_state = last_state
 
             # Detect state transitions
             state_changed = last_state != current_state
