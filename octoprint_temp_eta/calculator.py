@@ -8,10 +8,11 @@ All functions are stateless and independent of OctoPrint plugin mechanics,
 making them easy to test and maintain.
 """
 
+from __future__ import annotations
+
 import logging
 import math
 from collections import deque
-from typing import Optional
 
 _LOG = logging.getLogger("octoprint_temp_eta")
 
@@ -33,7 +34,7 @@ EXP_SANITY_SLACK_S = 20.0
 # ---------------------------------------------------------------------------
 
 
-def _find_last_ts(pairs) -> Optional[float]:
+def _find_last_ts(pairs) -> float | None:
     """Return the largest finite timestamp from an iterable of (ts, temp, ...) rows."""
     last = None
     for row in pairs:
@@ -114,7 +115,7 @@ def _validate_window(window_seconds: float) -> bool:
 
 def calculate_linear_eta(
     history: deque, target: float, window_seconds: float = 10.0
-) -> Optional[float]:
+) -> float | None:
     """
     Calculate ETA assuming constant heating rate.
 
@@ -255,7 +256,7 @@ def _exponential_fit(recent, target: float):
 
 def calculate_exponential_eta(
     history: deque, target: float, window_seconds: float = 30.0
-) -> Optional[float]:
+) -> float | None:
     """
     Calculate ETA accounting for thermal asymptotic behavior.
 
@@ -324,7 +325,7 @@ def calculate_exponential_eta(
 
 def calculate_cooldown_linear_eta(
     cooldown_history: deque, goal_c: float, window_seconds: float = 60.0
-) -> Optional[float]:
+) -> float | None:
     """
     Linear cooldown ETA from recent slope.
 
@@ -430,7 +431,7 @@ def calculate_cooldown_exponential_eta(
     ambient_c: float,
     goal_c: float,
     window_seconds: float = 60.0,
-) -> Optional[float]:
+) -> float | None:
     """
     Exponential cooldown ETA (Newton's law of cooling).
 

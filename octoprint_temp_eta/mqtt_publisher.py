@@ -9,10 +9,12 @@ broker restarts. Integration is read-only: the plugin subscribes only to those
 announcements and cannot be controlled via MQTT.
 """
 
+from __future__ import annotations
+
 import json
 import threading
 import time
-from typing import Any, Callable, ClassVar, Optional
+from typing import Any, Callable, ClassVar
 
 from .mqttcore import (
     DEFAULT_PREFIX,
@@ -119,21 +121,21 @@ class MqttPublisher:
         # the first heater in every broadcast batch consume the publish slot and
         # permanently starve the others.
         self._last_published_time: dict[str, float] = {}
-        self._last_heater_state: dict[str, Optional[str]] = {}
-        self._last_heater_target: dict[str, Optional[float]] = {}
+        self._last_heater_state: dict[str, str | None] = {}
+        self._last_heater_target: dict[str, float | None] = {}
         # Last ETA message per heater, sent again after a reconnect.
         self._last_payloads: dict[str, dict[str, Any]] = {}
 
         self._stop = threading.Event()
-        self._thread: Optional[threading.Thread] = None
+        self._thread: threading.Thread | None = None
 
     # ------------------------------------------------------------ lifecycle
 
     def initialize(
         self,
         plugin_manager: Any,
-        lwt: Optional[str] = None,
-        heaters: Optional[Callable[[], list[str]]] = None,
+        lwt: str | None = None,
+        heaters: Callable[[], list[str]] | None = None,
     ) -> None:
         """Take the OctoPrint-MQTT helpers and subscribe.
 
@@ -295,11 +297,11 @@ class MqttPublisher:
     def publish_eta_update(
         self,
         heater: str,
-        eta: Optional[float],
-        eta_kind: Optional[str],
-        target: Optional[float],
-        actual: Optional[float],
-        cooldown_target: Optional[float] = None,
+        eta: float | None,
+        eta_kind: str | None,
+        target: float | None,
+        actual: float | None,
+        cooldown_target: float | None = None,
     ) -> None:
         """Publish ETA update for a heater.
 
