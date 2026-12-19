@@ -98,16 +98,16 @@ except ModuleNotFoundError:  # pragma: no cover
 
 # OctoPrint's mixin base classes don't ship type information. Provide typed
 # aliases so Pylance accepts them as valid base classes.
-StartupPluginBase: type[Any] = getattr(octoprint.plugin, "StartupPlugin", object)  # type: ignore[attr-defined]
-ShutdownPluginBase: type[Any] = getattr(octoprint.plugin, "ShutdownPlugin", object)  # type: ignore[attr-defined]
-TemplatePluginBase: type[Any] = getattr(octoprint.plugin, "TemplatePlugin", object)  # type: ignore[attr-defined]
-SettingsPluginBase: type[Any] = getattr(octoprint.plugin, "SettingsPlugin", object)  # type: ignore[attr-defined]
-AssetPluginBase: type[Any] = getattr(octoprint.plugin, "AssetPlugin", object)  # type: ignore[attr-defined]
+StartupPluginBase: type[Any] = getattr(octoprint.plugin, "StartupPlugin", object)  # type: ignore[attr-defined]  # noqa: E501
+ShutdownPluginBase: type[Any] = getattr(octoprint.plugin, "ShutdownPlugin", object)  # type: ignore[attr-defined]  # noqa: E501
+TemplatePluginBase: type[Any] = getattr(octoprint.plugin, "TemplatePlugin", object)  # type: ignore[attr-defined]  # noqa: E501
+SettingsPluginBase: type[Any] = getattr(octoprint.plugin, "SettingsPlugin", object)  # type: ignore[attr-defined]  # noqa: E501
+AssetPluginBase: type[Any] = getattr(octoprint.plugin, "AssetPlugin", object)  # type: ignore[attr-defined]  # noqa: E501
 EventHandlerPluginBase: type[Any] = getattr(
     octoprint.plugin, "EventHandlerPlugin", object
 )  # type: ignore[attr-defined]
-SimpleApiPluginBase: type[Any] = getattr(octoprint.plugin, "SimpleApiPlugin", object)  # type: ignore[attr-defined]
-PrinterCallbackBase: type[Any] = getattr(octoprint_printer, "PrinterCallback", object)  # type: ignore[attr-defined]
+SimpleApiPluginBase: type[Any] = getattr(octoprint.plugin, "SimpleApiPlugin", object)  # type: ignore[attr-defined]  # noqa: E501
+PrinterCallbackBase: type[Any] = getattr(octoprint_printer, "PrinterCallback", object)  # type: ignore[attr-defined]  # noqa: E501
 
 try:
     from flask import jsonify  # type: ignore
@@ -894,7 +894,8 @@ class TempETAPlugin(
                 ) >= 300.0:
                     self._last_persist_size_warning_time = now
                     self._logger.warning(
-                        "Persisted history JSON exceeds cap (%d > %d bytes); trimming history",
+                        "Persisted history JSON exceeds cap (%d > %d bytes); trimming "
+                        "history",
                         len(json_bytes),
                         int(max_bytes),
                     )
@@ -1049,7 +1050,8 @@ class TempETAPlugin(
                         )
                         extruder_count = int(extruder_data.get("count", 0) or 0)
                         self._debug_log(
-                            "Profile summary id=%s name=%s extruders=%d heatedBed=%s heatedChamber=%s",
+                            "Profile summary id=%s name=%s extruders=%d heatedBed=%s "
+                            "heatedChamber=%s",
                             str(profile_id),
                             str(profile_name),
                             extruder_count,
@@ -1213,7 +1215,8 @@ class TempETAPlugin(
                 supported = tool_idx < extruder_count
                 _log_support_if_changed(
                     supported,
-                    f"profile={profile_name} tool_idx={tool_idx} extruder_count={extruder_count}",
+                    f"profile={profile_name} tool_idx={tool_idx} "
+                    f"extruder_count={extruder_count}",
                 )
                 self._heater_supported_cache[heater_key] = bool(supported)
                 return supported
@@ -1244,7 +1247,8 @@ class TempETAPlugin(
         # Ensure we are tracking the right profile's history.
         self._switch_active_profile_if_needed()
 
-        # If enabled, suppress ETA completely while OctoPrint considers a print job active.
+        # If enabled, suppress ETA completely while OctoPrint considers a print job
+        # active.
         if self._suppress_while_printing_enabled() and self._is_print_job_active():
             # Clear once when suppression starts to avoid stale countdowns.
             # Check-and-set under the lock so the one-shot clear cannot be
@@ -1256,7 +1260,8 @@ class TempETAPlugin(
                 self._clear_all_heaters_frontend()
             return
 
-        # If we were suppressing but the condition no longer applies (e.g. warm-up resumed or print ended), re-enable.
+        # If we were suppressing but the condition no longer applies (e.g. warm-up resumed
+        # or print ended), re-enable.
         with self._suppress_lock:
             self._suppressing_due_to_print = False
 
@@ -1278,7 +1283,7 @@ class TempETAPlugin(
 
         # Avoid eager f-string formatting in the hot path.
         try:
-            is_logger_debug = bool(self._logger.isEnabledFor(10))  # type: ignore[attr-defined]
+            is_logger_debug = bool(self._logger.isEnabledFor(10))  # type: ignore[attr-defined]  # noqa: E501
         except _EXPECTED_ERRORS:
             is_logger_debug = False
         if is_logger_debug:
@@ -1300,7 +1305,8 @@ class TempETAPlugin(
         recorded_cooldown_count = 0
         heaters_seen = 0
         with self._lock:
-            # Protect shared history state (OctoPrint may call callbacks from worker threads).
+            # Protect shared history state (OctoPrint may call callbacks from worker
+            # threads).
             for heater, temps in data.items():
                 # OctoPrint wraps heater entries in frozendict when
                 # devel.useFrozenDictForPrinterState is enabled, which is not a
@@ -1310,7 +1316,8 @@ class TempETAPlugin(
                 heater_key = str(heater)
                 heaters_seen += 1
 
-                # Record samples only while ETA could be shown (active target and above threshold).
+                # Record samples only while ETA could be shown (active target and above
+                # threshold).
                 target_raw = temps.get("target", 0)
                 actual_raw = temps.get("actual")
                 if actual_raw is None:
@@ -1353,7 +1360,8 @@ class TempETAPlugin(
                             self._debug_log_throttled(
                                 current_time,
                                 10.0,
-                                "Cooldown start detected, cleared history heater=%s prev_target=%.1f actual=%.1f",
+                                "Cooldown start detected, cleared history heater=%s "
+                                "prev_target=%.1f actual=%.1f",
                                 str(heater),
                                 float(prev_target),
                                 float(actual),
@@ -1407,7 +1415,8 @@ class TempETAPlugin(
         self._debug_log_throttled(
             current_time,
             debug_interval,
-            "Temp callback profile=%s heaters=%d recorded=%d cooldown_recorded=%d threshold=%.2f",
+            "Temp callback profile=%s heaters=%d recorded=%d cooldown_recorded=%d "
+            "threshold=%.2f",
             str(self._active_profile_id),
             int(heaters_seen),
             recorded_count,
@@ -1440,7 +1449,8 @@ class TempETAPlugin(
             self._maybe_persist_history(current_time)
 
     def on_printer_send_current_data(self, _data):
-        """Stub: Called when current printer data is sent (required by callback interface)."""
+        """Stub: Called when current printer data is sent (required by callback
+        interface)."""
         return
 
     def on_printer_add_log(self, _data):
@@ -1479,7 +1489,8 @@ class TempETAPlugin(
 
             self._send_clear_messages(heaters)
 
-        # Reset suppression flag on job lifecycle changes; actual suppression is decided in the temperature callback.
+        # Reset suppression flag on job lifecycle changes; actual suppression is decided
+        # in the temperature callback.
         if event in (
             "PrintStarted",
             "PrintResumed",
@@ -1517,8 +1528,9 @@ class TempETAPlugin(
                 if heater not in self._temp_history:
                     self._temp_history[heater] = deque(maxlen=self._history_maxlen)
 
-                # OctoPrint may include non-numeric or None values (e.g. during reconnect).
-                # Never allow exceptions to bubble out of the temperature callback.
+                # OctoPrint may include non-numeric or None values (e.g. during
+                # reconnect). Never allow exceptions to bubble out of the temperature
+                # callback.
                 target_raw = heater_data.get("target", 0)
                 actual_raw = heater_data.get("actual", 0)
 
@@ -1549,7 +1561,8 @@ class TempETAPlugin(
                             self._debug_log_throttled(
                                 time.time(),
                                 15.0,
-                                "Cooldown ETA not available (no target) heater=%s mode=%s actual=%.1f",
+                                "Cooldown ETA not available (no target) heater=%s "
+                                "mode=%s actual=%.1f",
                                 str(heater),
                                 str(cooldown_mode),
                                 float(actual),
@@ -1601,7 +1614,8 @@ class TempETAPlugin(
                                 self._debug_log_throttled(
                                     time.time(),
                                     15.0,
-                                    "Cooldown ETA not available (insufficient fit) heater=%s mode=%s "
+                                    "Cooldown ETA not available (insufficient fit) "
+                                    "heater=%s mode=%s "
                                     "actual=%.1f goal=%.1f hist=%d",
                                     str(heater),
                                     str(cooldown_mode),
@@ -1643,7 +1657,8 @@ class TempETAPlugin(
                     eta_kind = None
                     cooldown_target = None
 
-                # Prepare message payload; send outside the lock to keep the critical section small.
+                # Prepare message payload; send outside the lock to keep the critical
+                # section small.
                 payloads.append(
                     {
                         "type": "eta_update",
@@ -2375,7 +2390,7 @@ class TempETAPlugin(
             }
         )
 
-    def on_api_command(self, command: str, _data: dict[str, Any]):  # type: ignore[override]
+    def on_api_command(self, command: str, _data: dict[str, Any]):  # type: ignore[override]  # noqa: E501
         """Handle Simple API commands."""
         if command == "reset_profile_history":
             deleted_count = self._reset_all_profile_histories()
@@ -2383,7 +2398,8 @@ class TempETAPlugin(
             logger = getattr(self, "_logger", None)
             if logger is not None:
                 logger.info(
-                    "Reset persisted history for all profiles (trigger_profile=%s deleted_files=%d)",
+                    "Reset persisted history for all profiles (trigger_profile=%s "
+                    "deleted_files=%d)",
                     str(profile_id),
                     int(deleted_count),
                 )
@@ -2401,7 +2417,8 @@ class TempETAPlugin(
             if logger is not None:
                 logger.info("Restored plugin settings defaults (user-editable keys)")
 
-            # Notify all connected clients so the settings UI can refresh via requestData().
+            # Notify all connected clients so the settings UI can refresh via
+            # requestData().
             if getattr(self, "_plugin_manager", None):
                 try:
                     self._plugin_manager.send_plugin_message(
@@ -2431,7 +2448,8 @@ class TempETAPlugin(
                 "repo": "OctoPrint-TempETA",
                 "current": self._plugin_version,
                 # Pre-releases are offered only on the pre-release channel; its key must
-                # differ from the stable branch, or OctoPrint treats the channel as stable.
+                # differ from the stable branch, or OctoPrint treats the channel as
+                # stable.
                 "stable_branch": {
                     "name": "Stable",
                     "branch": "main",
@@ -2445,7 +2463,7 @@ class TempETAPlugin(
                     }
                 ],
                 # update method: pip
-                "pip": "https://github.com/Ajimaru/OctoPrint-TempETA/archive/{target_version}.zip",
+                "pip": "https://github.com/Ajimaru/OctoPrint-TempETA/archive/{target_version}.zip",  # noqa: E501
             }
         }
 
@@ -2462,5 +2480,7 @@ __plugin_pythoncompat__ = ">=3.9,<3.16"
 __plugin_implementation__ = TempETAPlugin()
 
 __plugin_hooks__ = {
-    "octoprint.plugin.softwareupdate.check_config": __plugin_implementation__.get_update_information
+    "octoprint.plugin.softwareupdate.check_config": (
+        __plugin_implementation__.get_update_information
+    ),
 }
