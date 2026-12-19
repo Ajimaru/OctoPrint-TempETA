@@ -67,27 +67,58 @@
     if (typeof process === "undefined" || !process.versions || !process.versions.node)
         return;
 
+    /** Documentation stub of the view model; the real methods live in `temp_eta.js`. */
     class TempETAViewModel {
+        /**
+         * Called when the settings dialog is shown.
+         *
+         * @param {*} _dialog - The settings dialog.
+         */
         onSettingsShown(_dialog) {
             return undefined;
         }
 
+        /** Called when the settings dialog is hidden. */
         onSettingsHidden() {
             return undefined;
         }
 
+        /**
+         * Handle a plugin message pushed by the backend.
+         *
+         * @param {string} _plugin - Plugin identifier.
+         * @param {Object} _msg - Message payload.
+         */
         onDataUpdaterPluginMessage(_plugin, _msg) {
             return undefined;
         }
 
+        /**
+         * Return the display label of a heater.
+         *
+         * @param {string} _heaterId - Heater id such as `tool0` or `bed`.
+         * @returns {string} Label.
+         */
         getHeaterLabel(_heaterId) {
             return "";
         }
 
+        /**
+         * Return whether an ETA value should be shown.
+         *
+         * @param {number} _eta - ETA in seconds.
+         * @returns {boolean} Whether to show it.
+         */
         isETAVisible(_eta) {
             return false;
         }
 
+        /**
+         * Return the heat-up progress of a heater in percent.
+         *
+         * @param {Object} _heater - Heater state.
+         * @returns {number} Progress, 0 to 100.
+         */
         getProgressPercent(_heater) {
             return 0;
         }
