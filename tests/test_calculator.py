@@ -352,7 +352,8 @@ class TestCalculateCooldownExponentialETA(TestCase):
         ambient = 20.0
         goal = 30.0
 
-        # Simulate Newton's law of cooling: T(t) = T_ambient + (T_0 - T_ambient) * e^(-t/tau)
+        # Simulate Newton's law of cooling: T(t) = T_ambient + (T_0 - T_ambient) *
+        # e^(-t/tau)
         history = deque()
         t0_temp = 80.0
 

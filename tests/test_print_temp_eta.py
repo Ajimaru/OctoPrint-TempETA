@@ -371,7 +371,8 @@ def test_refresh_runtime_caches_applies_valid_settings_and_orders_backoff(
     settings.set(["update_interval"], 0.5)
     settings.set(["persist_backoff_reset_s"], 5.0)
     settings.set(["persist_backoff_initial_s"], 20.0)
-    # Intentionally inverted to exercise ordering correction (max must be >= 10 to be accepted).
+    # Intentionally inverted to exercise ordering correction (max must be >= 10 to be
+    # accepted).
     settings.set(["persist_backoff_max_s"], 10.0)
     settings.set(["persist_max_json_bytes"], 20000)
 
@@ -655,7 +656,8 @@ def test_on_printer_add_temperature_target_change_enters_persist_phase(
 def test_on_printer_add_temperature_uses_idle_debug_interval_when_no_samples_recorded(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, temp_eta_plugin: Any
 ) -> None:
-    """Test on printer add temperature uses idle debug interval when no samples recorded."""
+    """Test on printer add temperature uses idle debug interval when no samples
+    recorded."""
     plugin_any = cast(Any, temp_eta_plugin)
     _set_plugin_data_folder(temp_eta_plugin, tmp_path)
     _set_attr(plugin_any, _member("calculate_and_broadcast_eta"), lambda _data: None)
@@ -2277,10 +2279,11 @@ def test_on_printer_add_temperature_non_numeric_target_tracks_cooldown_and_basel
     )
 
 
-def test_on_printer_add_temperature_skips_invalid_actual_values_and_creates_cooldown_history(
+def test_on_printer_add_temperature_skips_invalid_actual_values_and_creates_cooldown_history(  # noqa: E501
     monkeypatch: pytest.MonkeyPatch, temp_eta_plugin: Any
 ) -> None:
-    """Test on printer add temperature skips invalid actual values and creates cooldown history."""
+    """Test on printer add temperature skips invalid actual values and creates cooldown
+    history."""
     plugin_any = cast(Any, temp_eta_plugin)
     _set_time(monkeypatch, 100.0)
 
@@ -2470,7 +2473,7 @@ def test_calculate_and_broadcast_eta_cooldown_ambient_computes_and_sends_kind(
     assert msg["cooldown_target"] == 22.0
 
 
-def test_calculate_and_broadcast_eta_cooldown_threshold_under_one_second_logs_insufficient_fit(
+def test_calculate_and_broadcast_eta_cooldown_threshold_under_one_second_logs_insufficient_fit(  # noqa: E501
     temp_eta_plugin: Any,
 ) -> None:
     """Cooldown-threshold ETA under one second should log insufficient-fit warning."""
@@ -2541,7 +2544,8 @@ def test_calculate_and_broadcast_eta_cooldown_target_none_triggers_debug_log(
 def test_calculate_and_broadcast_eta_cooldown_eta_under_one_second_logs_insufficient_fit(
     temp_eta_plugin: Any,
 ) -> None:
-    """Test calculate and broadcast eta cooldown eta under one second logs insufficient fit."""
+    """Test calculate and broadcast eta cooldown eta under one second logs insufficient
+    fit."""
     plugin_any = cast(Any, temp_eta_plugin)
     _get_attr(plugin_any, _member("settings")).set(["enable_cooldown_eta"], True)
     _get_attr(plugin_any, _member("settings")).set(["cooldown_mode"], "ambient")
@@ -2578,10 +2582,11 @@ def test_calculate_and_broadcast_eta_cooldown_eta_under_one_second_logs_insuffic
     assert msg["eta"] is None
 
 
-def test_calculate_and_broadcast_eta_cooldown_forced_target_under_one_second_hits_branches(
+def test_calculate_and_broadcast_eta_cooldown_forced_target_under_one_second_hits_branches(  # noqa: E501
     monkeypatch: pytest.MonkeyPatch, temp_eta_plugin: Any
 ) -> None:
-    """Test calculate and broadcast eta cooldown forced target under one second hits branches."""
+    """Test calculate and broadcast eta cooldown forced target under one second hits
+    branches."""
     plugin_any = cast(Any, temp_eta_plugin)
     _get_attr(plugin_any, _member("settings")).set(["enable_cooldown_eta"], True)
     _get_attr(plugin_any, _member("settings")).set(["cooldown_mode"], "ambient")
@@ -3080,7 +3085,8 @@ def test_calculate_exponential_eta_falls_back_to_linear_when_not_enough_points(
     _get_attr(temp_eta_plugin, _member("temp_history"))["tool0"] = deque(
         [(15.0, 20.0, 100.0), (25.0, 30.0, 100.0), (30.0, 40.0, 100.0)], maxlen=60
     )
-    # < 6 points in window => exponential falls back to linear, which needs 2 recent points.
+    # < 6 points in window => exponential falls back to linear, which needs 2 recent
+    # points.
     assert (
         _call_attr(temp_eta_plugin, _member("calculate_exponential_eta"), "tool0", 100.0)
         is not None

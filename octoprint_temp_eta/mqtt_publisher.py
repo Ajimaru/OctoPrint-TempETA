@@ -61,7 +61,8 @@ class MqttPublisher:
         "state": (
             "State",
             {
-                "value_template": "{{ value_json.state if value_json.state else 'idle' }}",
+                "value_template": "{{ value_json.state if value_json.state else 'idle' "
+                "}}",
                 "icon": "mdi:thermometer-lines",
             },
         ),
