@@ -615,6 +615,10 @@ $(() => {
             var maxAttempts = 60;
             var delayMs = 100;
 
+            /**
+             * Try to bind the settings template; schedule another attempt if not done
+             * yet.
+             */
             var tick = () => {
                 attempts += 1;
                 self._bindSettingsIfNeeded();
@@ -645,6 +649,7 @@ $(() => {
             var maxA = typeof maxAttempts === "number" ? maxAttempts : 10;
             var delay = typeof delayMs === "number" ? delayMs : 100;
 
+            /** Bind the element once it exists; retry until the attempts are used up. */
             var tick = () => {
                 attempts += 1;
 
@@ -823,6 +828,7 @@ $(() => {
             return heaters;
         };
         self.mqtt = TempETAMqtt.createSettings(ko, {
+            /** Return the plugin settings view model. */
             settings: () => self._pluginSettings(),
             keys: {
                 enabled: "mqtt_enabled",
@@ -835,6 +841,7 @@ $(() => {
                 discovery: "mqtt_discovery_enabled",
                 prefix: "mqtt_discovery_prefix"
             },
+            /** List the MQTT topics the plugin publishes, for display in the settings. */
             topics: () => {
                 var entries = self._mqttHeaters().map((heater) => ({
                     suffix: heater + "/eta",
@@ -851,7 +858,9 @@ $(() => {
                 return entries;
             },
             // The whole tab follows the plugin's own on/off switch.
+            /** Return whether the plugin is enabled. */
             available: () => Boolean(ko.unwrap(self._pluginSettings()?.enabled)),
+            /** Fetch the MQTT status from the plugin's simple API. */
             fetchStatus: () =>
                 new Promise((resolve, reject) => {
                     if (!window.OctoPrint || !OctoPrint.simpleApiGet) {
@@ -998,6 +1007,13 @@ $(() => {
             self._applyStatusColorVariables();
         };
 
+        /**
+         * Return a translated string from the i18n element, or the fallback.
+         *
+         * @param {string} attrName - Data attribute holding the string.
+         * @param {string} fallback - Text used when the attribute is missing.
+         * @returns {string} The translated or fallback text.
+         */
         self._i18nAttrOr = (attrName, fallback) => {
             try {
                 return _attrOr($("#temp_eta_i18n"), attrName, fallback);
@@ -1298,6 +1314,7 @@ $(() => {
                 resumePromise = null;
             }
 
+            /** Play a short beep unless the audio context is still suspended. */
             var doBeep = () => {
                 try {
                     if (ctx.state === "suspended") {
@@ -1984,6 +2001,12 @@ $(() => {
             var hours = Math.floor(total / 3600);
             var mins = Math.floor((total % 3600) / 60);
             var secs = total % 60;
+            /**
+             * Pad a number below ten with a leading zero.
+             *
+             * @param {number} n - Number to pad.
+             * @returns {string} Two-digit number.
+             */
             var pad = (n) => `${n < 10 ? "0" : ""}${n}`;
             if (hours > 0) {
                 return `${hours}:${pad(mins)}:${pad(secs)}`;
