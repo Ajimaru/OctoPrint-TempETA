@@ -16,6 +16,7 @@ pre-commit install
 
 pytest                                        # tests
 pytest --cov=octoprint_temp_eta               # with coverage
+node --test tests/js/*.test.js                # JavaScript tests, needs only Node.js
 pre-commit run --all-files
 ```
 
@@ -51,6 +52,7 @@ CI runs the tests on OctoPrint 1.x and 2.x with every supported Python version (
 | `octoprint_temp_eta/static/js/temp_eta.docs.js` | Type definitions for the documentation; not loaded by OctoPrint.             |
 | `octoprint_temp_eta/static/less/`, `css/`     | LESS source and the compiled stylesheet that ships.                             |
 | `tests/`                                      | pytest suite: calculator, MQTT, plugin behaviour.                               |
+| `tests/js/`                                   | Node.js tests: the view model.                                                  |
 | `translations/`                               | Babel catalogs (see `translations/README.txt`).                                 |
 
 The shipped stylesheet is the pre-compiled `css/temp_eta.css`, because OctoPrint only

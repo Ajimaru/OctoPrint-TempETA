@@ -22,6 +22,12 @@ Run with coverage:
 pytest --cov=octoprint_temp_eta --cov-report=html
 ```
 
+Run the JavaScript tests (needs only Node.js):
+
+```bash
+node --test tests/js/*.test.js
+```
+
 ## Writing Tests
 
 Follow OctoPrint's testing guidelines:
@@ -39,6 +45,8 @@ Follow OctoPrint's testing guidelines:
 The main unit test suite lives in `tests/test_print_temp_eta.py`.
 
 MQTT integration logic is covered in `tests/test_mqtt_publisher.py`.
+
+The view model's settings lookup is covered in `tests/js/view_model.test.js`.
 
 Notes:
 
