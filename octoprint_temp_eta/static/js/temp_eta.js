@@ -753,21 +753,13 @@ $(() => {
         self.heaterData = {}; // Maps heater name to {eta, actual, target}
 
         /**
+         * Reads the setting directly: `_pluginSettings` logs itself, so asking it here
+         * would never end.
+         *
          * @returns {boolean} True when the plugin's debug logging setting is on.
          */
-        self._isFrontendDebugEnabled = () => {
-            var ps = self._pluginSettings();
-            if (!ps?.debug_logging) {
-                return false;
-            }
-            try {
-                return typeof ps.debug_logging === "function"
-                    ? !!ps.debug_logging()
-                    : !!ps.debug_logging;
-            } catch (_e) {
-                return false;
-            }
-        };
+        self._isFrontendDebugEnabled = () =>
+            readKoBool(self.settings?.plugins?.temp_eta?.debug_logging, false);
 
         /** Log to the browser console when debug logging is on, rate-limited per key. */
         self._debugLog = (() => {
@@ -2751,11 +2743,14 @@ $(() => {
             () => self.isComponentEnabled("navbar") && self.visibleHeaters().length > 0
         );
 
+        // Yes or no only notifies on a change, the heater lists on every temperature.
+        self.showSidebar = ko.pureComputed(
+            () => self.isComponentEnabled("sidebar") && self.displayHeaters().length > 0
+        );
+
         /** Show or hide navbar, sidebar and tab according to the settings and the heaters known. */
         self._applyComponentVisibility = () => {
-            var showSidebar =
-                self.isComponentEnabled("sidebar") && self.displayHeaters().length > 0;
-            $("#sidebar_plugin_temp_eta_wrapper").toggle(!!showSidebar);
+            $("#sidebar_plugin_temp_eta_wrapper").toggle(self.showSidebar());
 
             var showTab = self.isComponentEnabled("tab");
             $("#tab_plugin_temp_eta_link").toggle(!!showTab);
@@ -2789,28 +2784,7 @@ $(() => {
                 }
             );
 
-            try {
-                if (
-                    self.visibleHeaters &&
-                    typeof self.visibleHeaters.subscribe === "function"
-                ) {
-                    self.visibleHeaters.subscribe(self._applyComponentVisibility);
-                }
-            } catch (_e) {
-                // Best effort; nothing to recover here.
-            }
-
-            try {
-                if (
-                    self.displayHeaters &&
-                    typeof self.displayHeaters.subscribe === "function"
-                ) {
-                    self.displayHeaters.subscribe(self._applyComponentVisibility);
-                }
-            } catch (_e) {
-                // Best effort; nothing to recover here.
-            }
-
+            self.showSidebar.subscribe(self._applyComponentVisibility);
             self._applyComponentVisibility();
         };
 
