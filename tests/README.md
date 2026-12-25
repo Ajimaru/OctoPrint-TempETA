@@ -46,8 +46,8 @@ The main unit test suite lives in `tests/test_print_temp_eta.py`.
 
 MQTT integration logic is covered in `tests/test_mqtt_publisher.py`.
 
-The view model's settings lookup and the binding of its settings page are covered in
-`tests/js/view_model.test.js`.
+The view model's settings lookup, the binding of its settings page and the check of the
+numbers before saving are covered in `tests/js/view_model.test.js`.
 
 Notes:
 
