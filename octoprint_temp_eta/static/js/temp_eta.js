@@ -468,7 +468,9 @@ $(() => {
             var allowEmpty =
                 String($input.attr("data-allow-empty") || "").toLowerCase() === "true";
             var raw = $input.val();
-            if (allowEmpty && self._isEmptyValue(raw)) {
+            // Browsers report text in a number field as an empty value.
+            var isText = inputEl.validity?.badInput;
+            if (allowEmpty && self._isEmptyValue(raw) && !isText) {
                 return true;
             }
 
@@ -526,56 +528,56 @@ $(() => {
         };
 
         /**
-         * Validate every numeric field in the settings dialog.
+         * Check every numeric field of the settings page and mark the invalid ones.
          *
-         * @returns {boolean} True when all are valid; saving is blocked otherwise.
+         * @returns {Element[]} The invalid fields.
          */
-        self._validateAllSettingsNumbers = () => {
+        self._checkNumberInputs = () => {
             var $root = self._getSettingsDialogRoot();
-            if (!$root) {
-                return true;
+            // The fields stay empty until the page is bound.
+            if (!$root?.data("tempEtaKoBound")) {
+                return [];
             }
-
-            var rootEl = $root.get(0);
-            if (!$(rootEl).data("tempEtaKoBound")) {
-                // Avoid false negatives when the settings template is visible but KO
-                // binding has not completed yet.
-                self._bindSettingsIfNeeded();
-                if (!$(rootEl).data("tempEtaKoBound")) {
-                    return true;
-                }
-            }
-
-            var ok = true;
-            var firstInvalid = null;
-
-            $root.find('input[type="number"]').each(function () {
-                var valid = self._validateNumberInput(this);
-                if (!valid) {
-                    ok = false;
-                    if (!firstInvalid) {
-                        firstInvalid = this;
-                    }
-                }
-            });
-
-            if (!ok) {
-                var msgs = self._getValidationMessages();
-                _notify("error", msgs.title, msgs.fix);
-                try {
-                    if (firstInvalid && typeof firstInvalid.focus === "function") {
-                        firstInvalid.focus();
-                    }
-                } catch (_e) {
-                    // Best effort; nothing to recover here.
-                }
-            }
-
-            return ok;
+            return $root
+                .find('input[type="number"]')
+                .get()
+                .filter((inputEl) => !self._validateNumberInput(inputEl));
         };
 
         /**
-         * Validate numeric inputs live while the user types.
+         * Open the settings page and tab of a field and put the cursor into it.
+         *
+         * @param {Element} inputEl - Input element.
+         */
+        self._showSettingsInput = (inputEl) => {
+            var pane = inputEl.closest(".tab-pane");
+            self.settingsViewModel.selectTab("settings_plugin_temp_eta");
+            $("#temp_eta_settings_tabs").find(`a[href="#${pane.id}"]`).tab("show");
+            inputEl.focus();
+        };
+
+        /**
+         * Keep the save button from working while a number is invalid. OctoPrint's
+         * `onSettingsBeforeSave` cannot do that, its result is ignored.
+         *
+         * @param {Event} event - Click in the settings dialog.
+         */
+        self._blockInvalidSave = (event) => {
+            if (!event.target.closest('[data-test-id="settings-save"]')) {
+                return;
+            }
+            var invalid = self._checkNumberInputs();
+            if (!invalid.length) {
+                return;
+            }
+            event.stopPropagation();
+            var msgs = self._getValidationMessages();
+            _notify("error", msgs.title, msgs.fix);
+            self._showSettingsInput(invalid[0]);
+        };
+
+        /**
+         * Validate numeric inputs live while the user types and before saving.
          *
          * @param {Element} rootEl - Settings container.
          */
@@ -592,6 +594,10 @@ $(() => {
             $root.on("input change blur", 'input[type="number"]', function () {
                 self._validateNumberInput(this);
             });
+            // Capture the click, so it can be stopped before it reaches the button.
+            rootEl
+                .closest("#settings_dialog")
+                ?.addEventListener("click", self._blockInvalidSave, true);
         };
 
         /** Bind the settings template, retrying while OctoPrint is still injecting it. */
@@ -2121,17 +2127,12 @@ $(() => {
                     return;
                 }
 
+                // Keep a wrong entry as it is: it gets marked and stops the save.
                 var numeric = parseFloat(value);
                 if (!Number.isFinite(numeric)) {
+                    ps.threshold_start("");
                     return;
                 }
-
-                var minDisplay =
-                    self._effectiveThresholdUnit() === "f" ? (1.0 * 9.0) / 5.0 : 1.0;
-                var maxDisplay =
-                    self._effectiveThresholdUnit() === "f" ? (50.0 * 9.0) / 5.0 : 50.0;
-                if (numeric < minDisplay) numeric = minDisplay;
-                if (numeric > maxDisplay) numeric = maxDisplay;
 
                 var thresholdC =
                     self._effectiveThresholdUnit() === "f"
@@ -2140,9 +2141,6 @@ $(() => {
                 ps.threshold_start(parseFloat(thresholdC.toFixed(3)));
             }
         });
-
-        /** Block settings save if any numeric fields are invalid. */
-        self.onSettingsBeforeSave = () => self._validateAllSettingsNumbers();
 
         /**
          * Handle incoming plugin messages delivered by OctoPrint's data updater.
@@ -2826,9 +2824,11 @@ $(() => {
             }
         };
 
-        /** OctoPrint callback: bind the settings template and refresh the MQTT tab. */
+        /** OctoPrint callback: bind and check the settings page, refresh the MQTT tab. */
         self.onSettingsShown = () => {
             self._bindSettingsWithRetry();
+            // Closing the dialog may have put the saved values back.
+            self._checkNumberInputs();
             self.mqtt.refresh();
         };
     }

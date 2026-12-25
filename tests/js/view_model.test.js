@@ -16,7 +16,8 @@ const observable = (value) => {
     return read;
 };
 const computed = (options) => {
-    const read = () => (options.read || options)();
+    const read = (...args) =>
+        args.length ? options.write(args[0]) : (options.read || options)();
     read.subscribe = () => {};
     return read;
 };
@@ -41,6 +42,7 @@ const build = (settings, browser = {}) => {
         gettext: (text) => text,
         console: {debug: (...args) => log.push(args)},
         document: browser.document || {},
+        PNotify: browser.PNotify,
         setTimeout() {},
         OCTOPRINT_VIEWMODELS: []
     });
@@ -51,30 +53,71 @@ const build = (settings, browser = {}) => {
     }
     const root = {plugins: {temp_eta: settings}};
     const Model = context.OCTOPRINT_VIEWMODELS[0].construct;
-    return {log, settings, model: new Model([{settings: root}, {}, {}, {}])};
+    const settingsViewModel = {settings: root, selectTab: browser.selectTab};
+    return {log, settings, model: new Model([settingsViewModel, {}, {}, {}])};
+};
+
+/** A number field of the settings page, with what jQuery offers for it as `$`. */
+const numberField = (id, value, min, max) => {
+    const field = {id, value, min, max, focused: false};
+    field.closest = () => ({id: `${id}_tab`});
+    field.focus = () => (field.focused = true);
+    field.marked = () => field["aria-invalid"] === "true";
+    const $ = {
+        is: () => true,
+        val: () => field.value,
+        attr: (name, to) => (to === undefined ? field[name] : (field[name] = to)),
+        removeAttr: (name) => delete field[name],
+        remove() {}
+    };
+    for (const name of ["closest", "find", "addClass", "removeClass"]) {
+        $[name] = () => $;
+    }
+    return Object.assign(field, {$});
 };
 
 /**
- * Build the view model with a settings page. `bound` collects the bound elements,
- * `send` fires an event that bubbles up to the settings dialog.
+ * Build the view model with a settings page that holds number `fields`. `bound`
+ * collects the bound elements, `opened` the pages and tabs it opens and `notices` its
+ * messages. `send` fires an event that bubbles up to the settings dialog, `press`
+ * clicks a button of the dialog and tells whether the button gets the click.
  */
-const buildWithPage = (settings) => {
-    const page = {};
+const buildWithPage = (settings, fields = []) => {
+    const clicks = [];
+    const dialog = {addEventListener: (_event, handler) => clicks.push(handler)};
+    const page = {closest: () => dialog};
     const data = new Map();
     const listeners = [];
     const bound = [];
-    const missing = {length: 0, on() {}, toggle() {}, data() {}, attr() {}};
+    const opened = [];
+    const notices = [];
+    const missing = {
+        length: 0,
+        on() {},
+        toggle() {},
+        data() {},
+        attr() {},
+        appendTo() {}
+    };
+    missing.text = () => missing;
     const found = {
         length: 1,
         get: () => page,
         data: (key, value) =>
             value === undefined ? data.get(key) : data.set(key, value),
         removeData: (key) => data.delete(key),
+        find: () => ({get: () => fields}),
         on() {}
     };
     const jQuery = (arg) => {
         if (arg === "#settings_plugin_temp_eta" || arg === page) {
             return found;
+        }
+        if (arg === "#temp_eta_settings_tabs") {
+            return {find: (link) => ({tab: () => opened.push(link)})};
+        }
+        if (fields.includes(arg)) {
+            return arg.$;
         }
         if (arg && arg.isDocument) {
             return {
@@ -86,13 +129,24 @@ const buildWithPage = (settings) => {
     const built = build(settings, {
         jQuery,
         document: {isDocument: true},
-        applyBindings: (_model, element) => bound.push(element)
+        applyBindings: (_model, element) => bound.push(element),
+        selectTab: (name) => opened.push(name),
+        PNotify: function (notice) {
+            notices.push(notice);
+        }
     });
     const send = (event) =>
         listeners
             .filter((item) => item.event === event)
             .forEach((item) => item.handler());
-    return {...built, page, bound, send};
+    const press = (button) => {
+        let reached = true;
+        const target = {closest: (selector) => (selector.includes(button) ? {} : null)};
+        const stopPropagation = () => (reached = false);
+        clicks.forEach((handler) => handler({target, stopPropagation}));
+        return reached;
+    };
+    return {...built, page, bound, opened, notices, send, press};
 };
 
 test("reading the settings looks them up once", () => {
@@ -136,4 +190,76 @@ test("tooltips in the settings dialog do not bind the page again", () => {
         send("hidden");
     }
     assert.deepEqual(bound, [page]);
+});
+
+test("an invalid number stops the save and is shown", () => {
+    const fields = [numberField("size", "60", 10, 300), numberField("window", "-5", 10)];
+    const page = buildWithPage({enabled: observable(true)}, fields);
+    page.model.onSettingsShown();
+    assert.equal(page.press("settings-save"), false);
+    assert.deepEqual(page.opened, ["settings_plugin_temp_eta", 'a[href="#window_tab"]']);
+    assert.deepEqual(
+        fields.map((field) => [field.marked(), field.focused]),
+        [
+            [false, false],
+            [true, true]
+        ]
+    );
+    assert.equal(page.notices.length, 1);
+});
+
+test("the settings are saved once the number is corrected", () => {
+    const field = numberField("window", "", 10, 1800);
+    const {model, press, notices} = buildWithPage({enabled: observable(true)}, [field]);
+    model.onSettingsShown();
+    assert.equal(press("settings-save"), false);
+    field.value = "1800";
+    assert.equal(press("settings-save"), true);
+    assert.equal(field.marked(), false);
+    assert.equal(notices.length, 1);
+});
+
+test("an optional number may be empty, but not wrong", () => {
+    const field = numberField("ambient", "", 0, 80);
+    field["data-allow-empty"] = "true";
+    const {model, press} = buildWithPage({enabled: observable(true)}, [field]);
+    model.onSettingsShown();
+    assert.equal(press("settings-save"), true);
+    field.validity = {badInput: true};
+    assert.equal(press("settings-save"), false);
+});
+
+test("an invalid number does not keep the settings dialog open", () => {
+    const field = numberField("window", "1801", 10, 1800);
+    const {model, press, notices} = buildWithPage({enabled: observable(true)}, [field]);
+    model.onSettingsShown();
+    assert.equal(press("settings-close-button"), true);
+    assert.equal(notices.length, 0);
+});
+
+test("opening the settings checks the numbers again", () => {
+    const field = numberField("window", "-5", 10, 1800);
+    const {model} = buildWithPage({enabled: observable(true)}, [field]);
+    model.onSettingsShown();
+    assert.equal(field.marked(), true);
+    // Closing without saving puts the saved value back.
+    field.value = "120";
+    model.onSettingsShown();
+    assert.equal(field.marked(), false);
+});
+
+test("a wrong heating threshold is kept for the check", () => {
+    for (const [unit, entries] of [
+        ["c", {"7.5": "7.5", "-3": "-3.0", "999": "999.0", "": ""}],
+        ["f", {"9": "9.0", "-3": "-3.0", "999": "999.0", "": ""}]
+    ]) {
+        const {model} = build({
+            threshold_unit: observable(unit),
+            threshold_start: observable(5)
+        });
+        for (const [entry, shown] of Object.entries(entries)) {
+            model.thresholdStartDisplay(entry);
+            assert.equal(model.thresholdStartDisplay(), shown);
+        }
+    }
 });
