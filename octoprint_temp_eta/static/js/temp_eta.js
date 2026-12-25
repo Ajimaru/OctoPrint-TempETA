@@ -311,7 +311,11 @@ $(() => {
             return $root.length ? $root : null;
         };
 
-        /** Bind the lazily injected settings template once (custom bindings). */
+        /**
+         * Bind the lazily injected settings template once (custom bindings). It stays
+         * bound when the dialog closes: binding again would repeat every rendered list
+         * inside itself.
+         */
         self._bindSettingsIfNeeded = () => {
             // With custom_bindings=True the settings template is injected lazily when the
             // settings dialog opens. Bind it then, and guard against double-binding.
@@ -590,24 +594,6 @@ $(() => {
             });
         };
 
-        /** Remove the Knockout bindings from the settings container when the dialog closes. */
-        self._unbindSettingsIfBound = () => {
-            var $root = self._getSettingsDialogRoot();
-            if (!$root) {
-                return;
-            }
-            var rootEl = $root.get(0);
-            if (!$(rootEl).data("tempEtaKoBound")) {
-                return;
-            }
-            try {
-                ko.cleanNode(rootEl);
-            } catch (_e) {
-                // Best effort; nothing to recover here.
-            }
-            $(rootEl).removeData("tempEtaKoBound");
-        };
-
         /** Bind the settings template, retrying while OctoPrint is still injecting it. */
         self._bindSettingsWithRetry = () => {
             // The settings content is injected lazily; retry a few times to catch it.
@@ -692,29 +678,6 @@ $(() => {
             };
 
             tick();
-        };
-
-        /** Hook into the settings dialog's open and close events once. */
-        self._installSettingsDialogHooks = () => {
-            if (self._settingsDialogHooksInstalled) {
-                return;
-            }
-            self._settingsDialogHooksInstalled = true;
-
-            // Bootstrap modal events differ between versions; listen to both.
-            $(document).on("shown", "#settings_dialog", () => {
-                self._bindSettingsWithRetry();
-            });
-            $(document).on("shown.bs.modal", "#settings_dialog", () => {
-                self._bindSettingsWithRetry();
-            });
-
-            $(document).on("hidden", "#settings_dialog", () => {
-                self._unbindSettingsIfBound();
-            });
-            $(document).on("hidden.bs.modal", "#settings_dialog", () => {
-                self._unbindSettingsIfBound();
-            });
         };
 
         /** Bind the sidebar wrapper lazily, because OctoPrint may inject it after binding. */
@@ -2838,11 +2801,9 @@ $(() => {
             }, 150);
         };
 
-        /** OctoPrint callback: set up visibility, settings hooks and graph re-rendering. */
+        /** OctoPrint callback: set up visibility, subscriptions and graph re-rendering. */
         self.onAfterBinding = () => {
             self._setupVisibilitySubscriptions();
-            self._installSettingsDialogHooks();
-
             self._setupExtendedSettingsSubscriptions();
             self._ensureSidebarBound();
 
@@ -2869,11 +2830,6 @@ $(() => {
         self.onSettingsShown = () => {
             self._bindSettingsWithRetry();
             self.mqtt.refresh();
-        };
-
-        /** OctoPrint callback: unbind the settings template. */
-        self.onSettingsHidden = () => {
-            self._unbindSettingsIfBound();
         };
     }
 

@@ -78,11 +78,6 @@
             return undefined;
         }
 
-        /** Called when the settings dialog is hidden. */
-        onSettingsHidden() {
-            return undefined;
-        }
-
         /**
          * Handle a plugin message pushed by the backend.
          *
