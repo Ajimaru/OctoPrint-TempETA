@@ -6,8 +6,8 @@ Home Assistant. All publishing goes through the
 connection (host, port, credentials, TLS). Home Assistant must use the same broker, directly
 or through a bridge.
 
-The MQTT tab looks and works the same in Temperature ETA, SpoolManagerExtended and
-MaintenanceManagerProPlus. A status line at the top shows whether OctoPrint-MQTT is
+The MQTT tab looks and works the same in Temperature ETA, Spool Manager Extended and
+Maintenance Manager Pro Plus. A status line at the top shows whether OctoPrint-MQTT is
 installed, whether the broker accepts the messages and how many entities Home Assistant
 received.
 
@@ -25,7 +25,7 @@ received.
 | Announce as a Home Assistant device  | `mqtt_discovery_enabled` | off                  | Publish retained discovery configs for the per-heater ETA sensors.          |
 | Discovery prefix                     | `mqtt_discovery_prefix`  | `homeassistant`      | Home Assistant's discovery prefix.                                          |
 
-**Active topics** in the tab lists the resulting topics live. Older TempETA broker settings
+**Active topics** in the tab lists the resulting topics live. Older Temperature ETA broker settings
 are removed automatically on upgrade.
 
 ## Topics

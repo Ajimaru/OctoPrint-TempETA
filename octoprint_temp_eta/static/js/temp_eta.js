@@ -357,7 +357,7 @@ $(() => {
         self._getValidationMessages = () => {
             var $m = $("#temp_eta_validation_messages");
             return {
-                title: _attrOr($m, "data-title", "TempETA"),
+                title: _attrOr($m, "data-title", "Temperature ETA"),
                 invalid: _attrOr($m, "data-msg-invalid", "Please enter a valid number."),
                 min: _attrOr(
                     $m,
