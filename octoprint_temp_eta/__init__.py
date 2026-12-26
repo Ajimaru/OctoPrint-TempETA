@@ -2146,6 +2146,14 @@ class TempETAPlugin(
         return None
 
     # TemplatePlugin mixin
+    def get_template_vars(self) -> dict[str, Any]:
+        """Expose the plugin version to the settings header.
+
+        Returns:
+            Template variables; OctoPrint prefixes them with ``plugin_<id>_``.
+        """
+        return {"version": self._plugin_version}
+
     def is_template_autoescaped(self) -> bool:  # pyright: ignore
         """Enable autoescaping for all plugin templates.
 
@@ -2371,7 +2379,11 @@ class TempETAPlugin(
         """
         return {
             # temp_eta-mqtt.js is the MQTT settings tab shared with other plugins.
-            "js": ["js/temp_eta-mqtt.js", "js/temp_eta.js"],
+            "js": [
+                "js/temp_eta-mqtt.js",
+                "js/temp_eta.js",
+                "js/settings_help.js",
+            ],
             # Ship pre-compiled CSS rather than LESS: OctoPrint only compiles
             # LESS when a server-side compiler (lesscpy / Node lessc) is present,
             # which is not guaranteed on a pip-installed plugin. Without it the
@@ -2379,7 +2391,7 @@ class TempETAPlugin(
             # styling (graph colours included) reaches the page. The .less stays
             # in the source tree as the editable origin; regenerate temp_eta.css
             # with `npx less less/temp_eta.less css/temp_eta.css` after editing.
-            "css": ["css/temp_eta.css"],
+            "css": ["css/temp_eta.css", "css/settings_help.css"],
         }
 
     # SimpleApiPlugin mixin

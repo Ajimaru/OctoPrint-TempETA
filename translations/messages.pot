@@ -9,7 +9,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: OctoPrint-TempETA 0.9.3\n"
 "Report-Msgid-Bugs-To: i18n@octoprint.org\n"
-"POT-Creation-Date: 2026-12-05 08:48+0100\n"
+"POT-Creation-Date: 2026-12-26 15:49+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -18,251 +18,251 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Generated-By: Babel 2.18.0\n"
 
-#: octoprint_temp_eta/__init__.py:2120
+#: octoprint_temp_eta/__init__.py:2179
 #: octoprint_temp_eta/templates/temp_eta_navbar.jinja2:26
-#: octoprint_temp_eta/templates/temp_eta_settings.jinja2:5
-#: octoprint_temp_eta/templates/temp_eta_settings.jinja2:601
-#: octoprint_temp_eta/templates/temp_eta_settings.jinja2:604
-#: octoprint_temp_eta/templates/temp_eta_settings.jinja2:608
-#: octoprint_temp_eta/templates/temp_eta_settings.jinja2:625
-#: octoprint_temp_eta/templates/temp_eta_settings.jinja2:628
-#: octoprint_temp_eta/templates/temp_eta_settings.jinja2:630
+#: octoprint_temp_eta/templates/temp_eta_settings.jinja2:21
+#: octoprint_temp_eta/templates/temp_eta_settings.jinja2:521
+#: octoprint_temp_eta/templates/temp_eta_settings.jinja2:524
+#: octoprint_temp_eta/templates/temp_eta_settings.jinja2:528
+#: octoprint_temp_eta/templates/temp_eta_settings.jinja2:545
+#: octoprint_temp_eta/templates/temp_eta_settings.jinja2:548
+#: octoprint_temp_eta/templates/temp_eta_settings.jinja2:550
 #: octoprint_temp_eta/templates/temp_eta_tab.jinja2:66
 #: octoprint_temp_eta/templates/temp_eta_tab.jinja2:112
 msgid "Temperature ETA"
 msgstr ""
 
-#: octoprint_temp_eta/__init__.py:2411
-#: octoprint_temp_eta/templates/temp_eta_settings.jinja2:629
+#: octoprint_temp_eta/__init__.py:2476
+#: octoprint_temp_eta/templates/temp_eta_settings.jinja2:549
 msgid "Defaults restored."
 msgstr ""
 
-#: octoprint_temp_eta/static/js/temp_eta-mqtt.js:115
+#: octoprint_temp_eta/static/js/temp_eta-mqtt.js:116
 msgid "just now"
 msgstr ""
 
-#: octoprint_temp_eta/static/js/temp_eta-mqtt.js:118
+#: octoprint_temp_eta/static/js/temp_eta-mqtt.js:119
 #, python-format
 msgid "%(n)s s ago"
 msgstr ""
 
-#: octoprint_temp_eta/static/js/temp_eta-mqtt.js:121
+#: octoprint_temp_eta/static/js/temp_eta-mqtt.js:122
 #, python-format
 msgid "%(n)s min ago"
 msgstr ""
 
-#: octoprint_temp_eta/static/js/temp_eta-mqtt.js:123
+#: octoprint_temp_eta/static/js/temp_eta-mqtt.js:124
 #, python-format
 msgid "%(n)s h ago"
 msgstr ""
 
-#: octoprint_temp_eta/static/js/temp_eta-mqtt.js:136
+#: octoprint_temp_eta/static/js/temp_eta-mqtt.js:137
 msgid "checking…"
 msgstr ""
 
-#: octoprint_temp_eta/static/js/temp_eta-mqtt.js:137
 #: octoprint_temp_eta/static/js/temp_eta-mqtt.js:138
-#: octoprint_temp_eta/static/js/temp_eta-mqtt.js:148
-#: octoprint_temp_eta/static/js/temp_eta-mqtt.js:156
+#: octoprint_temp_eta/static/js/temp_eta-mqtt.js:139
+#: octoprint_temp_eta/static/js/temp_eta-mqtt.js:149
+#: octoprint_temp_eta/static/js/temp_eta-mqtt.js:157
 msgid "unknown"
 msgstr ""
 
-#: octoprint_temp_eta/static/js/temp_eta-mqtt.js:142
+#: octoprint_temp_eta/static/js/temp_eta-mqtt.js:143
 msgid "installed"
 msgstr ""
 
-#: octoprint_temp_eta/static/js/temp_eta-mqtt.js:143
+#: octoprint_temp_eta/static/js/temp_eta-mqtt.js:144
 msgid "missing"
 msgstr ""
 
-#: octoprint_temp_eta/static/js/temp_eta-mqtt.js:148
+#: octoprint_temp_eta/static/js/temp_eta-mqtt.js:149
 msgid "MQTT off"
 msgstr ""
 
-#: octoprint_temp_eta/static/js/temp_eta-mqtt.js:152
+#: octoprint_temp_eta/static/js/temp_eta-mqtt.js:153
 msgid "connected"
 msgstr ""
 
-#: octoprint_temp_eta/static/js/temp_eta-mqtt.js:154
+#: octoprint_temp_eta/static/js/temp_eta-mqtt.js:155
 msgid "not reachable"
 msgstr ""
 
-#: octoprint_temp_eta/static/js/temp_eta-mqtt.js:160
+#: octoprint_temp_eta/static/js/temp_eta-mqtt.js:161
 #, python-format
 msgid "last publish %(age)s"
 msgstr ""
 
-#: octoprint_temp_eta/static/js/temp_eta-mqtt.js:164
+#: octoprint_temp_eta/static/js/temp_eta-mqtt.js:165
 msgid "discovery off"
 msgstr ""
 
-#: octoprint_temp_eta/static/js/temp_eta-mqtt.js:166
-#: octoprint_temp_eta/static/js/temp_eta-mqtt.js:176
+#: octoprint_temp_eta/static/js/temp_eta-mqtt.js:167
+#: octoprint_temp_eta/static/js/temp_eta-mqtt.js:177
 msgid "not announced"
 msgstr ""
 
-#: octoprint_temp_eta/static/js/temp_eta-mqtt.js:172
+#: octoprint_temp_eta/static/js/temp_eta-mqtt.js:173
 msgid "1 entity"
 msgstr ""
 
-#: octoprint_temp_eta/static/js/temp_eta-mqtt.js:173
+#: octoprint_temp_eta/static/js/temp_eta-mqtt.js:174
 #, python-format
 msgid "%(n)s entities"
 msgstr ""
 
-#: octoprint_temp_eta/static/js/temp_eta-mqtt.js:230
+#: octoprint_temp_eta/static/js/temp_eta-mqtt.js:237
 msgid "0 – at most once"
 msgstr ""
 
-#: octoprint_temp_eta/static/js/temp_eta-mqtt.js:231
+#: octoprint_temp_eta/static/js/temp_eta-mqtt.js:238
 msgid "1 – at least once"
 msgstr ""
 
-#: octoprint_temp_eta/static/js/temp_eta-mqtt.js:232
+#: octoprint_temp_eta/static/js/temp_eta-mqtt.js:239
 msgid "2 – exactly once"
 msgstr ""
 
-#: octoprint_temp_eta/static/js/temp_eta.js:837
+#: octoprint_temp_eta/static/js/temp_eta.js:813
 msgid "state changes of every heater"
 msgstr ""
 
-#: octoprint_temp_eta/static/js/temp_eta.js:841
+#: octoprint_temp_eta/static/js/temp_eta.js:817
 msgid "online / offline, always retained"
 msgstr ""
 
-#: octoprint_temp_eta/static/js/temp_eta.js:1856
+#: octoprint_temp_eta/static/js/temp_eta.js:1874
 msgid "Measured temperature"
 msgstr ""
 
-#: octoprint_temp_eta/static/js/temp_eta.js:1866
+#: octoprint_temp_eta/static/js/temp_eta.js:1884
 msgid "Target temperature"
 msgstr ""
 
-#: octoprint_temp_eta/static/js/temp_eta.js:2576
+#: octoprint_temp_eta/static/js/temp_eta.js:2605
 msgid "Bed"
 msgstr ""
 
-#: octoprint_temp_eta/static/js/temp_eta.js:2577
+#: octoprint_temp_eta/static/js/temp_eta.js:2606
 msgid "Chamber"
 msgstr ""
 
-#: octoprint_temp_eta/static/js/temp_eta.js:2593
+#: octoprint_temp_eta/static/js/temp_eta.js:2622
 msgid "Cooling"
 msgstr ""
 
-#: octoprint_temp_eta/static/js/temp_eta.js:2595
+#: octoprint_temp_eta/static/js/temp_eta.js:2624
 msgid "Idle"
 msgstr ""
 
-#: octoprint_temp_eta/templates/temp_eta_mqtt_tab.jinja2:25
+#: octoprint_temp_eta/templates/temp_eta_mqtt_tab.jinja2:28
 msgid "OctoPrint-MQTT:"
 msgstr ""
 
-#: octoprint_temp_eta/templates/temp_eta_mqtt_tab.jinja2:31
+#: octoprint_temp_eta/templates/temp_eta_mqtt_tab.jinja2:34
 msgid "Broker:"
 msgstr ""
 
-#: octoprint_temp_eta/templates/temp_eta_mqtt_tab.jinja2:37
+#: octoprint_temp_eta/templates/temp_eta_mqtt_tab.jinja2:40
 msgid "Home Assistant:"
 msgstr ""
 
-#: octoprint_temp_eta/templates/temp_eta_mqtt_tab.jinja2:44
+#: octoprint_temp_eta/templates/temp_eta_mqtt_tab.jinja2:47
 msgid "Refresh"
 msgstr ""
 
-#: octoprint_temp_eta/templates/temp_eta_mqtt_tab.jinja2:48
+#: octoprint_temp_eta/templates/temp_eta_mqtt_tab.jinja2:51
 msgid ""
 "The OctoPrint-MQTT plugin is not installed or not enabled. It is needed "
 "to publish anything; the settings below are kept until then."
 msgstr ""
 
-#: octoprint_temp_eta/templates/temp_eta_mqtt_tab.jinja2:51
+#: octoprint_temp_eta/templates/temp_eta_mqtt_tab.jinja2:54
 msgid "Get the plugin"
 msgstr ""
 
-#: octoprint_temp_eta/templates/temp_eta_mqtt_tab.jinja2:54
-#: octoprint_temp_eta/templates/temp_eta_settings.jinja2:29
+#: octoprint_temp_eta/templates/temp_eta_mqtt_tab.jinja2:57
+#: octoprint_temp_eta/templates/temp_eta_settings.jinja2:44
 msgid "MQTT"
 msgstr ""
 
-#: octoprint_temp_eta/templates/temp_eta_mqtt_tab.jinja2:60
+#: octoprint_temp_eta/templates/temp_eta_mqtt_tab.jinja2:63
 msgid "Publish via MQTT"
 msgstr ""
 
-#: octoprint_temp_eta/templates/temp_eta_mqtt_tab.jinja2:62
+#: octoprint_temp_eta/templates/temp_eta_mqtt_tab.jinja2:63
 msgid "The broker (host, login, TLS) is set in the OctoPrint-MQTT plugin."
 msgstr ""
 
-#: octoprint_temp_eta/templates/temp_eta_mqtt_tab.jinja2:65
+#: octoprint_temp_eta/templates/temp_eta_mqtt_tab.jinja2:67
 msgid "Topics"
 msgstr ""
 
-#: octoprint_temp_eta/templates/temp_eta_mqtt_tab.jinja2:68
+#: octoprint_temp_eta/templates/temp_eta_mqtt_tab.jinja2:70
 msgid "Base topic"
 msgstr ""
 
-#: octoprint_temp_eta/templates/temp_eta_mqtt_tab.jinja2:81
+#: octoprint_temp_eta/templates/temp_eta_mqtt_tab.jinja2:83
 msgid "Append the instance name"
 msgstr ""
 
-#: octoprint_temp_eta/templates/temp_eta_mqtt_tab.jinja2:87
+#: octoprint_temp_eta/templates/temp_eta_mqtt_tab.jinja2:88
 msgid "Instance name"
 msgstr ""
 
-#: octoprint_temp_eta/templates/temp_eta_mqtt_tab.jinja2:93
+#: octoprint_temp_eta/templates/temp_eta_mqtt_tab.jinja2:88
 msgid ""
-"Must be unique on the broker. Taken from Settings > Appearance > Title on"
-" the first start, the host name without one."
+"Taken from Settings > Appearance > Title on the first start, the host "
+"name without one."
 msgstr ""
 
-#: octoprint_temp_eta/templates/temp_eta_mqtt_tab.jinja2:97
+#: octoprint_temp_eta/templates/temp_eta_mqtt_tab.jinja2:94
+msgid "Must be unique on the broker."
+msgstr ""
+
+#: octoprint_temp_eta/templates/temp_eta_mqtt_tab.jinja2:98
 msgid "Active topics"
 msgstr ""
 
-#: octoprint_temp_eta/templates/temp_eta_mqtt_tab.jinja2:107
+#: octoprint_temp_eta/templates/temp_eta_mqtt_tab.jinja2:111
 msgid "Publishing"
 msgstr ""
 
-#: octoprint_temp_eta/templates/temp_eta_mqtt_tab.jinja2:109
+#: octoprint_temp_eta/templates/temp_eta_mqtt_tab.jinja2:113
 msgid "QoS"
 msgstr ""
 
-#: octoprint_temp_eta/templates/temp_eta_mqtt_tab.jinja2:118
+#: octoprint_temp_eta/templates/temp_eta_mqtt_tab.jinja2:122
 msgid "Retain"
 msgstr ""
 
-#: octoprint_temp_eta/templates/temp_eta_mqtt_tab.jinja2:123
+#: octoprint_temp_eta/templates/temp_eta_mqtt_tab.jinja2:127
 msgid "Retain state messages"
 msgstr ""
 
-#: octoprint_temp_eta/templates/temp_eta_mqtt_tab.jinja2:125
+#: octoprint_temp_eta/templates/temp_eta_mqtt_tab.jinja2:127
 msgid "New subscribers such as Home Assistant get the last values right away."
 msgstr ""
 
-#: octoprint_temp_eta/templates/temp_eta_mqtt_tab.jinja2:127
+#: octoprint_temp_eta/templates/temp_eta_mqtt_tab.jinja2:130
 msgid ""
 "Autodiscovery is on: without retain, Home Assistant shows the sensors as "
 "unknown after a restart until the next value comes in."
 msgstr ""
 
-#: octoprint_temp_eta/templates/temp_eta_mqtt_tab.jinja2:133
+#: octoprint_temp_eta/templates/temp_eta_mqtt_tab.jinja2:136
 msgid "Minimum interval"
 msgstr ""
 
-#: octoprint_temp_eta/templates/temp_eta_mqtt_tab.jinja2:145
+#: octoprint_temp_eta/templates/temp_eta_mqtt_tab.jinja2:147
 msgid "Home Assistant"
 msgstr ""
 
-#: octoprint_temp_eta/templates/temp_eta_mqtt_tab.jinja2:147
+#: octoprint_temp_eta/templates/temp_eta_mqtt_tab.jinja2:149
 msgid "Autodiscovery"
 msgstr ""
 
-#: octoprint_temp_eta/templates/temp_eta_mqtt_tab.jinja2:152
-msgid "Announce as a Home Assistant device"
-msgstr ""
-
 #: octoprint_temp_eta/templates/temp_eta_mqtt_tab.jinja2:154
-msgid "Device"
+msgid "Announce as a Home Assistant device"
 msgstr ""
 
 #: octoprint_temp_eta/templates/temp_eta_mqtt_tab.jinja2:154
@@ -271,21 +271,25 @@ msgid ""
 "while OctoPrint is stopped."
 msgstr ""
 
-#: octoprint_temp_eta/templates/temp_eta_mqtt_tab.jinja2:159
+#: octoprint_temp_eta/templates/temp_eta_mqtt_tab.jinja2:156
+msgid "Device"
+msgstr ""
+
+#: octoprint_temp_eta/templates/temp_eta_mqtt_tab.jinja2:161
 msgid "Discovery prefix"
 msgstr ""
 
-#: octoprint_temp_eta/templates/temp_eta_mqtt_tab.jinja2:165
+#: octoprint_temp_eta/templates/temp_eta_mqtt_tab.jinja2:167
 msgid "Default:"
 msgstr ""
 
-#: octoprint_temp_eta/templates/temp_eta_mqtt_tab.jinja2:168
+#: octoprint_temp_eta/templates/temp_eta_mqtt_tab.jinja2:170
 msgid "Read-only: nothing in this plugin can be changed via MQTT."
 msgstr ""
 
 #: octoprint_temp_eta/templates/temp_eta_navbar.jinja2:27
-#: octoprint_temp_eta/templates/temp_eta_settings.jinja2:338
-#: octoprint_temp_eta/templates/temp_eta_settings.jinja2:413
+#: octoprint_temp_eta/templates/temp_eta_settings.jinja2:292
+#: octoprint_temp_eta/templates/temp_eta_settings.jinja2:356
 msgid "Target reached"
 msgstr ""
 
@@ -295,8 +299,8 @@ msgid "{heater}: reached {target}"
 msgstr ""
 
 #: octoprint_temp_eta/templates/temp_eta_navbar.jinja2:29
-#: octoprint_temp_eta/templates/temp_eta_settings.jinja2:343
-#: octoprint_temp_eta/templates/temp_eta_settings.jinja2:418
+#: octoprint_temp_eta/templates/temp_eta_settings.jinja2:297
+#: octoprint_temp_eta/templates/temp_eta_settings.jinja2:361
 msgid "Cooldown finished"
 msgstr ""
 
@@ -305,617 +309,653 @@ msgstr ""
 msgid "{heater}: cooled down to {target}"
 msgstr ""
 
-#: octoprint_temp_eta/templates/temp_eta_settings.jinja2:6
+#: octoprint_temp_eta/templates/temp_eta_settings.jinja2:14
+msgid "Version"
+msgstr ""
+
+#: octoprint_temp_eta/templates/temp_eta_settings.jinja2:22
 msgid "Please enter a valid number."
 msgstr ""
 
-#: octoprint_temp_eta/templates/temp_eta_settings.jinja2:7
+#: octoprint_temp_eta/templates/temp_eta_settings.jinja2:23
 #, python-brace-format
 msgid "Please enter a value of at least {min}."
 msgstr ""
 
-#: octoprint_temp_eta/templates/temp_eta_settings.jinja2:8
+#: octoprint_temp_eta/templates/temp_eta_settings.jinja2:24
 #, python-brace-format
 msgid "Please enter a value of at most {max}."
 msgstr ""
 
-#: octoprint_temp_eta/templates/temp_eta_settings.jinja2:9
+#: octoprint_temp_eta/templates/temp_eta_settings.jinja2:25
 #, python-brace-format
 msgid "Please enter a value between {min} and {max}."
 msgstr ""
 
-#: octoprint_temp_eta/templates/temp_eta_settings.jinja2:10
+#: octoprint_temp_eta/templates/temp_eta_settings.jinja2:26
 msgid "Please fix the highlighted settings values before saving."
 msgstr ""
 
-#: octoprint_temp_eta/templates/temp_eta_settings.jinja2:13
-msgid "Temperature ETA Settings"
-msgstr ""
-
-#: octoprint_temp_eta/templates/temp_eta_settings.jinja2:17
+#: octoprint_temp_eta/templates/temp_eta_settings.jinja2:32
 msgid "General"
 msgstr ""
 
-#: octoprint_temp_eta/templates/temp_eta_settings.jinja2:21
+#: octoprint_temp_eta/templates/temp_eta_settings.jinja2:36
 msgid "Heating ETA"
 msgstr ""
 
-#: octoprint_temp_eta/templates/temp_eta_settings.jinja2:25
+#: octoprint_temp_eta/templates/temp_eta_settings.jinja2:40
 msgid "Cool-down ETA"
 msgstr ""
 
-#: octoprint_temp_eta/templates/temp_eta_settings.jinja2:33
+#: octoprint_temp_eta/templates/temp_eta_settings.jinja2:48
 msgid "Maintenance"
 msgstr ""
 
-#: octoprint_temp_eta/templates/temp_eta_settings.jinja2:37
-msgid "Help"
+#: octoprint_temp_eta/templates/temp_eta_settings.jinja2:52
+msgid "Info"
 msgstr ""
 
-#: octoprint_temp_eta/templates/temp_eta_settings.jinja2:44
+#: octoprint_temp_eta/templates/temp_eta_settings.jinja2:58
 msgid "Enable heating ETA"
 msgstr ""
 
-#: octoprint_temp_eta/templates/temp_eta_settings.jinja2:49
+#: octoprint_temp_eta/templates/temp_eta_settings.jinja2:58
 msgid "Show an estimated time to reach the target temperature while heating."
 msgstr ""
 
-#: octoprint_temp_eta/templates/temp_eta_settings.jinja2:55
+#: octoprint_temp_eta/templates/temp_eta_settings.jinja2:68
 msgid "Heating threshold"
 msgstr ""
 
-#: octoprint_temp_eta/templates/temp_eta_settings.jinja2:65
+#: octoprint_temp_eta/templates/temp_eta_settings.jinja2:68
 msgid "Start ETA when target is this many degrees away"
 msgstr ""
 
-#: octoprint_temp_eta/templates/temp_eta_settings.jinja2:70
+#: octoprint_temp_eta/templates/temp_eta_settings.jinja2:81
 msgid "Threshold unit"
 msgstr ""
 
-#: octoprint_temp_eta/templates/temp_eta_settings.jinja2:75
-#: octoprint_temp_eta/templates/temp_eta_settings.jinja2:197
-msgid "Celsius (°C)"
-msgstr ""
-
-#: octoprint_temp_eta/templates/temp_eta_settings.jinja2:76
-msgid "Fahrenheit (°F)"
-msgstr ""
-
-#: octoprint_temp_eta/templates/temp_eta_settings.jinja2:77
-msgid "Follow temperature display"
-msgstr ""
-
-#: octoprint_temp_eta/templates/temp_eta_settings.jinja2:80
+#: octoprint_temp_eta/templates/temp_eta_settings.jinja2:81
 msgid ""
 "Internally, the calculation uses °C. If you choose °F here, the value "
 "will be converted automatically."
 msgstr ""
 
+#: octoprint_temp_eta/templates/temp_eta_settings.jinja2:86
+#: octoprint_temp_eta/templates/temp_eta_settings.jinja2:183
+msgid "Celsius (°C)"
+msgstr ""
+
 #: octoprint_temp_eta/templates/temp_eta_settings.jinja2:87
+msgid "Fahrenheit (°F)"
+msgstr ""
+
+#: octoprint_temp_eta/templates/temp_eta_settings.jinja2:88
+msgid "Follow temperature display"
+msgstr ""
+
+#: octoprint_temp_eta/templates/temp_eta_settings.jinja2:94
 msgid "Calculation Algorithm"
 msgstr ""
 
-#: octoprint_temp_eta/templates/temp_eta_settings.jinja2:92
-msgid "Exponential (default)"
-msgstr ""
-
-#: octoprint_temp_eta/templates/temp_eta_settings.jinja2:93
-#: octoprint_temp_eta/templates/temp_eta_settings.jinja2:673
-msgid "Linear"
-msgstr ""
-
-#: octoprint_temp_eta/templates/temp_eta_settings.jinja2:96
+#: octoprint_temp_eta/templates/temp_eta_settings.jinja2:94
 msgid ""
 "Exponential: Accounts for thermal asymptotic behavior, more accurate near"
 " the target. Linear: Assumes constant heating rate, simple and fast."
 msgstr ""
 
-#: octoprint_temp_eta/templates/temp_eta_settings.jinja2:105
+#: octoprint_temp_eta/templates/temp_eta_settings.jinja2:99
+msgid "Exponential (default)"
+msgstr ""
+
+#: octoprint_temp_eta/templates/temp_eta_settings.jinja2:100
+#: octoprint_temp_eta/templates/temp_eta_settings.jinja2:601
+msgid "Linear"
+msgstr ""
+
+#: octoprint_temp_eta/templates/temp_eta_settings.jinja2:108
 msgid "Enable Temperature ETA"
 msgstr ""
 
-#: octoprint_temp_eta/templates/temp_eta_settings.jinja2:110
+#: octoprint_temp_eta/templates/temp_eta_settings.jinja2:108
 msgid "Enable or disable the Temperature ETA plugin and all of its features."
 msgstr ""
 
-#: octoprint_temp_eta/templates/temp_eta_settings.jinja2:115
+#: octoprint_temp_eta/templates/temp_eta_settings.jinja2:116
 msgid "Hide ETA while printing"
 msgstr ""
 
-#: octoprint_temp_eta/templates/temp_eta_settings.jinja2:121
+#: octoprint_temp_eta/templates/temp_eta_settings.jinja2:116
 msgid ""
 "If disabled: ETA is shown when the temperature difference to the target "
 "is at least the heating threshold. If enabled: ETA is only shown when no "
 "print job is active."
 msgstr ""
 
-#: octoprint_temp_eta/templates/temp_eta_settings.jinja2:127
+#: octoprint_temp_eta/templates/temp_eta_settings.jinja2:123
+msgid "Display"
+msgstr ""
+
+#: octoprint_temp_eta/templates/temp_eta_settings.jinja2:125
 msgid "Show in sidebar"
 msgstr ""
 
-#: octoprint_temp_eta/templates/temp_eta_settings.jinja2:132
+#: octoprint_temp_eta/templates/temp_eta_settings.jinja2:125
 msgid "Show ETA in OctoPrint's sidebar temperature widget."
 msgstr ""
 
-#: octoprint_temp_eta/templates/temp_eta_settings.jinja2:137
+#: octoprint_temp_eta/templates/temp_eta_settings.jinja2:133
 msgid "Show in navbar"
 msgstr ""
 
-#: octoprint_temp_eta/templates/temp_eta_settings.jinja2:142
+#: octoprint_temp_eta/templates/temp_eta_settings.jinja2:133
 msgid "Show ETA in the top navigation bar."
 msgstr ""
 
-#: octoprint_temp_eta/templates/temp_eta_settings.jinja2:147
+#: octoprint_temp_eta/templates/temp_eta_settings.jinja2:141
 msgid "Show in tab"
 msgstr ""
 
-#: octoprint_temp_eta/templates/temp_eta_settings.jinja2:152
+#: octoprint_temp_eta/templates/temp_eta_settings.jinja2:141
 msgid "Show ETA in the dedicated Temperature ETA tab."
 msgstr ""
 
-#: octoprint_temp_eta/templates/temp_eta_settings.jinja2:157
+#: octoprint_temp_eta/templates/temp_eta_settings.jinja2:149
 msgid "Show progress bars"
 msgstr ""
 
-#: octoprint_temp_eta/templates/temp_eta_settings.jinja2:162
+#: octoprint_temp_eta/templates/temp_eta_settings.jinja2:149
 msgid "Show heating progress bars in the sidebar and tab views."
 msgstr ""
 
-#: octoprint_temp_eta/templates/temp_eta_settings.jinja2:167
+#: octoprint_temp_eta/templates/temp_eta_settings.jinja2:157
 msgid "Show historical graph"
 msgstr ""
 
-#: octoprint_temp_eta/templates/temp_eta_settings.jinja2:172
+#: octoprint_temp_eta/templates/temp_eta_settings.jinja2:157
 msgid "Show a small temperature history graph in the Temperature ETA tab."
 msgstr ""
 
-#: octoprint_temp_eta/templates/temp_eta_settings.jinja2:177
+#: octoprint_temp_eta/templates/temp_eta_settings.jinja2:165
 msgid "Historical graph window (seconds)"
 msgstr ""
 
-#: octoprint_temp_eta/templates/temp_eta_settings.jinja2:186
+#: octoprint_temp_eta/templates/temp_eta_settings.jinja2:165
 msgid "How many seconds of temperature history to display (per heater)."
 msgstr ""
 
-#: octoprint_temp_eta/templates/temp_eta_settings.jinja2:191
+#: octoprint_temp_eta/templates/temp_eta_settings.jinja2:177
 msgid "Temperature display"
 msgstr ""
 
-#: octoprint_temp_eta/templates/temp_eta_settings.jinja2:196
+#: octoprint_temp_eta/templates/temp_eta_settings.jinja2:177
+msgid ""
+"This dropdown can override OctoPrint's own setting “Show temperatures in "
+"Fahrenheit as well as Celsius” (Settings → Appearance)."
+msgstr ""
+
+#: octoprint_temp_eta/templates/temp_eta_settings.jinja2:182
 msgid "Use OctoPrint appearance setting"
 msgstr ""
 
-#: octoprint_temp_eta/templates/temp_eta_settings.jinja2:198
+#: octoprint_temp_eta/templates/temp_eta_settings.jinja2:184
 msgid "Celsius + Fahrenheit (°C/°F)"
 msgstr ""
 
-#: octoprint_temp_eta/templates/temp_eta_settings.jinja2:201
-msgid ""
-"Tip: In OctoPrint Settings → Appearance you can enable “Show temperatures"
-" in Fahrenheit as well as Celsius”. This plugin can also override that "
-"via the dropdown above."
-msgstr ""
-
-#: octoprint_temp_eta/templates/temp_eta_settings.jinja2:209
+#: octoprint_temp_eta/templates/temp_eta_settings.jinja2:189
 msgid "Status colors"
 msgstr ""
 
-#: octoprint_temp_eta/templates/temp_eta_settings.jinja2:212
+#: octoprint_temp_eta/templates/temp_eta_settings.jinja2:191
 msgid "Color mode"
 msgstr ""
 
-#: octoprint_temp_eta/templates/temp_eta_settings.jinja2:217
-msgid "Time-based bands (default)"
-msgstr ""
-
-#: octoprint_temp_eta/templates/temp_eta_settings.jinja2:218
-msgid "Status colors (heating/cooling/idle)"
-msgstr ""
-
-#: octoprint_temp_eta/templates/temp_eta_settings.jinja2:221
+#: octoprint_temp_eta/templates/temp_eta_settings.jinja2:191
 msgid ""
 "Time-based bands use warning/info/normal colors based on remaining time. "
 "Status mode uses fixed colors for heating, cooling, and idle."
 msgstr ""
 
-#: octoprint_temp_eta/templates/temp_eta_settings.jinja2:227
-msgid "Heating color"
-msgstr ""
-
-#: octoprint_temp_eta/templates/temp_eta_settings.jinja2:236
-msgid "Used when a heater is actively heating (status color mode)."
-msgstr ""
-
-#: octoprint_temp_eta/templates/temp_eta_settings.jinja2:241
-msgid "Cooling color"
-msgstr ""
-
-#: octoprint_temp_eta/templates/temp_eta_settings.jinja2:250
-msgid "Used when a heater is cooling down (status color mode)."
-msgstr ""
-
-#: octoprint_temp_eta/templates/temp_eta_settings.jinja2:255
-msgid "Idle color"
-msgstr ""
-
-#: octoprint_temp_eta/templates/temp_eta_settings.jinja2:264
+#: octoprint_temp_eta/templates/temp_eta_settings.jinja2:191
 msgid "Tip: These colors also apply to progress bars in status mode."
 msgstr ""
 
-#: octoprint_temp_eta/templates/temp_eta_settings.jinja2:272
+#: octoprint_temp_eta/templates/temp_eta_settings.jinja2:196
+msgid "Time-based bands (default)"
+msgstr ""
+
+#: octoprint_temp_eta/templates/temp_eta_settings.jinja2:197
+msgid "Status colors (heating/cooling/idle)"
+msgstr ""
+
+#: octoprint_temp_eta/templates/temp_eta_settings.jinja2:202
+msgid "Heating color"
+msgstr ""
+
+#: octoprint_temp_eta/templates/temp_eta_settings.jinja2:202
+msgid "Used when a heater is actively heating (status color mode)."
+msgstr ""
+
+#: octoprint_temp_eta/templates/temp_eta_settings.jinja2:214
+msgid "Cooling color"
+msgstr ""
+
+#: octoprint_temp_eta/templates/temp_eta_settings.jinja2:214
+msgid "Used when a heater is cooling down (status color mode)."
+msgstr ""
+
+#: octoprint_temp_eta/templates/temp_eta_settings.jinja2:226
+msgid "Idle color"
+msgstr ""
+
+#: octoprint_temp_eta/templates/temp_eta_settings.jinja2:226
+msgid "Used when a heater is idle (status color mode)."
+msgstr ""
+
+#: octoprint_temp_eta/templates/temp_eta_settings.jinja2:239
 msgid "Update & Logging"
 msgstr ""
 
-#: octoprint_temp_eta/templates/temp_eta_settings.jinja2:276
+#: octoprint_temp_eta/templates/temp_eta_settings.jinja2:242
 msgid "Update Interval (seconds)"
 msgstr ""
 
-#: octoprint_temp_eta/templates/temp_eta_settings.jinja2:285
+#: octoprint_temp_eta/templates/temp_eta_settings.jinja2:242
 msgid ""
 "How often to update ETA display (lower = more responsive, higher = less "
 "CPU)"
 msgstr ""
 
-#: octoprint_temp_eta/templates/temp_eta_settings.jinja2:291
+#: octoprint_temp_eta/templates/temp_eta_settings.jinja2:255
 msgid "Temperature History Size"
 msgstr ""
 
-#: octoprint_temp_eta/templates/temp_eta_settings.jinja2:300
+#: octoprint_temp_eta/templates/temp_eta_settings.jinja2:255
 msgid "Number of temperature samples to keep in history"
 msgstr ""
 
-#: octoprint_temp_eta/templates/temp_eta_settings.jinja2:306
+#: octoprint_temp_eta/templates/temp_eta_settings.jinja2:268
 msgid "Enable debug logging"
 msgstr ""
 
-#: octoprint_temp_eta/templates/temp_eta_settings.jinja2:311
+#: octoprint_temp_eta/templates/temp_eta_settings.jinja2:268
 msgid "Write additional debug information to the OctoPrint log (may be noisy)"
 msgstr ""
 
-#: octoprint_temp_eta/templates/temp_eta_settings.jinja2:319
+#: octoprint_temp_eta/templates/temp_eta_settings.jinja2:277
 msgid "Sound alerts"
 msgstr ""
 
-#: octoprint_temp_eta/templates/temp_eta_settings.jinja2:322
+#: octoprint_temp_eta/templates/temp_eta_settings.jinja2:279
 msgid "Enable sound alerts"
 msgstr ""
 
-#: octoprint_temp_eta/templates/temp_eta_settings.jinja2:328
+#: octoprint_temp_eta/templates/temp_eta_settings.jinja2:279
 msgid ""
 "Some browsers require a user interaction before sound can play. Use the "
 "Test button to grant permission."
 msgstr ""
 
-#: octoprint_temp_eta/templates/temp_eta_settings.jinja2:333
-#: octoprint_temp_eta/templates/temp_eta_settings.jinja2:408
+#: octoprint_temp_eta/templates/temp_eta_settings.jinja2:287
+#: octoprint_temp_eta/templates/temp_eta_settings.jinja2:351
 msgid "Events"
 msgstr ""
 
-#: octoprint_temp_eta/templates/temp_eta_settings.jinja2:345
+#: octoprint_temp_eta/templates/temp_eta_settings.jinja2:287
 msgid "Choose which events should play a sound alert."
 msgstr ""
 
-#: octoprint_temp_eta/templates/temp_eta_settings.jinja2:350
+#: octoprint_temp_eta/templates/temp_eta_settings.jinja2:302
 msgid "Volume"
 msgstr ""
 
-#: octoprint_temp_eta/templates/temp_eta_settings.jinja2:360
+#: octoprint_temp_eta/templates/temp_eta_settings.jinja2:302
 msgid "Adjust the sound alert volume."
 msgstr ""
 
-#: octoprint_temp_eta/templates/temp_eta_settings.jinja2:365
-#: octoprint_temp_eta/templates/temp_eta_settings.jinja2:439
+#: octoprint_temp_eta/templates/temp_eta_settings.jinja2:315
+#: octoprint_temp_eta/templates/temp_eta_settings.jinja2:378
 msgid "Minimum interval (seconds)"
 msgstr ""
 
-#: octoprint_temp_eta/templates/temp_eta_settings.jinja2:374
+#: octoprint_temp_eta/templates/temp_eta_settings.jinja2:315
 msgid "Rate limit to avoid repeated beeps due to small target/temperature jitter."
 msgstr ""
 
-#: octoprint_temp_eta/templates/temp_eta_settings.jinja2:378
-#: octoprint_temp_eta/templates/temp_eta_settings.jinja2:452
+#: octoprint_temp_eta/templates/temp_eta_settings.jinja2:327
+#: octoprint_temp_eta/templates/temp_eta_settings.jinja2:390
 msgid "Test"
 msgstr ""
 
-#: octoprint_temp_eta/templates/temp_eta_settings.jinja2:383
-msgid "Play test sound"
-msgstr ""
-
-#: octoprint_temp_eta/templates/temp_eta_settings.jinja2:385
+#: octoprint_temp_eta/templates/temp_eta_settings.jinja2:327
 msgid "Plays a short test sound using the current volume setting."
 msgstr ""
 
-#: octoprint_temp_eta/templates/temp_eta_settings.jinja2:387
+#: octoprint_temp_eta/templates/temp_eta_settings.jinja2:332
+msgid "Play test sound"
+msgstr ""
+
+#: octoprint_temp_eta/templates/temp_eta_settings.jinja2:335
 msgid ""
 "Sound is currently blocked by the browser. Click the Test button (or "
 "interact with the page) to enable audio playback."
 msgstr ""
 
-#: octoprint_temp_eta/templates/temp_eta_settings.jinja2:396
+#: octoprint_temp_eta/templates/temp_eta_settings.jinja2:341
 msgid "Browser notifications"
 msgstr ""
 
-#: octoprint_temp_eta/templates/temp_eta_settings.jinja2:399
+#: octoprint_temp_eta/templates/temp_eta_settings.jinja2:343
 msgid "Enable browser notifications"
 msgstr ""
 
-#: octoprint_temp_eta/templates/temp_eta_settings.jinja2:404
+#: octoprint_temp_eta/templates/temp_eta_settings.jinja2:343
 msgid ""
 "Show small toast notifications in the top-right corner of the OctoPrint "
 "UI."
 msgstr ""
 
-#: octoprint_temp_eta/templates/temp_eta_settings.jinja2:420
+#: octoprint_temp_eta/templates/temp_eta_settings.jinja2:351
 msgid "Choose which events should show a browser notification."
 msgstr ""
 
-#: octoprint_temp_eta/templates/temp_eta_settings.jinja2:425
+#: octoprint_temp_eta/templates/temp_eta_settings.jinja2:366
 msgid "Timeout (seconds)"
 msgstr ""
 
-#: octoprint_temp_eta/templates/temp_eta_settings.jinja2:434
+#: octoprint_temp_eta/templates/temp_eta_settings.jinja2:366
 msgid "How long a notification stays visible before it disappears automatically."
 msgstr ""
 
-#: octoprint_temp_eta/templates/temp_eta_settings.jinja2:448
+#: octoprint_temp_eta/templates/temp_eta_settings.jinja2:378
 msgid ""
 "Rate limit to avoid repeated notifications due to small "
 "target/temperature jitter."
 msgstr ""
 
-#: octoprint_temp_eta/templates/temp_eta_settings.jinja2:457
-msgid "Show test notification"
-msgstr ""
-
-#: octoprint_temp_eta/templates/temp_eta_settings.jinja2:459
+#: octoprint_temp_eta/templates/temp_eta_settings.jinja2:390
 msgid "Shows a sample browser notification using the current timeout setting."
 msgstr ""
 
-#: octoprint_temp_eta/templates/temp_eta_settings.jinja2:467
+#: octoprint_temp_eta/templates/temp_eta_settings.jinja2:395
+msgid "Show test notification"
+msgstr ""
+
+#: octoprint_temp_eta/templates/temp_eta_settings.jinja2:403
 msgid "Enable cool-down ETA"
 msgstr ""
 
-#: octoprint_temp_eta/templates/temp_eta_settings.jinja2:472
+#: octoprint_temp_eta/templates/temp_eta_settings.jinja2:403
 msgid "Show an estimated time to cool down when no target temperature is set."
 msgstr ""
 
-#: octoprint_temp_eta/templates/temp_eta_settings.jinja2:477
+#: octoprint_temp_eta/templates/temp_eta_settings.jinja2:411
 msgid "Cool-down mode"
 msgstr ""
 
-#: octoprint_temp_eta/templates/temp_eta_settings.jinja2:482
-msgid "Threshold target (default)"
-msgstr ""
-
-#: octoprint_temp_eta/templates/temp_eta_settings.jinja2:483
-msgid "Ambient-based target"
-msgstr ""
-
-#: octoprint_temp_eta/templates/temp_eta_settings.jinja2:486
+#: octoprint_temp_eta/templates/temp_eta_settings.jinja2:411
 msgid ""
 "Threshold: cool down to a fixed target per heater. Ambient: cool down "
 "close to ambient temperature (uses an ambient value if set, otherwise "
 "estimates from recent data)."
 msgstr ""
 
-#: octoprint_temp_eta/templates/temp_eta_settings.jinja2:492
+#: octoprint_temp_eta/templates/temp_eta_settings.jinja2:416
+msgid "Threshold target (default)"
+msgstr ""
+
+#: octoprint_temp_eta/templates/temp_eta_settings.jinja2:417
+msgid "Ambient-based target"
+msgstr ""
+
+#: octoprint_temp_eta/templates/temp_eta_settings.jinja2:421
+msgid "Target temperatures"
+msgstr ""
+
+#: octoprint_temp_eta/templates/temp_eta_settings.jinja2:423
 msgid "Cool-down target (tool0)"
 msgstr ""
 
-#: octoprint_temp_eta/templates/temp_eta_settings.jinja2:501
+#: octoprint_temp_eta/templates/temp_eta_settings.jinja2:423
 msgid "Target temperature for tool0 when using threshold mode."
 msgstr ""
 
-#: octoprint_temp_eta/templates/temp_eta_settings.jinja2:506
+#: octoprint_temp_eta/templates/temp_eta_settings.jinja2:435
 msgid "Cool-down target (bed)"
 msgstr ""
 
-#: octoprint_temp_eta/templates/temp_eta_settings.jinja2:515
+#: octoprint_temp_eta/templates/temp_eta_settings.jinja2:435
 msgid "Target temperature for the bed when using threshold mode."
 msgstr ""
 
-#: octoprint_temp_eta/templates/temp_eta_settings.jinja2:520
+#: octoprint_temp_eta/templates/temp_eta_settings.jinja2:447
 msgid "Cool-down target (chamber)"
 msgstr ""
 
-#: octoprint_temp_eta/templates/temp_eta_settings.jinja2:529
+#: octoprint_temp_eta/templates/temp_eta_settings.jinja2:447
 msgid "Target temperature for the chamber when using threshold mode."
 msgstr ""
 
-#: octoprint_temp_eta/templates/temp_eta_settings.jinja2:534
+#: octoprint_temp_eta/templates/temp_eta_settings.jinja2:459
 msgid "Ambient temperature (optional)"
 msgstr ""
 
-#: octoprint_temp_eta/templates/temp_eta_settings.jinja2:544
+#: octoprint_temp_eta/templates/temp_eta_settings.jinja2:459
 msgid ""
 "If empty, the plugin estimates ambient temperature from recent cooldown "
 "data."
 msgstr ""
 
-#: octoprint_temp_eta/templates/temp_eta_settings.jinja2:549
+#: octoprint_temp_eta/templates/temp_eta_settings.jinja2:471
+msgid "Calculation"
+msgstr ""
+
+#: octoprint_temp_eta/templates/temp_eta_settings.jinja2:473
 msgid "Cool-down hysteresis (°C)"
 msgstr ""
 
-#: octoprint_temp_eta/templates/temp_eta_settings.jinja2:559
+#: octoprint_temp_eta/templates/temp_eta_settings.jinja2:473
 msgid ""
 "Stop showing Cool-down ETA when within this temperature band of the cool-"
 "down target."
 msgstr ""
 
-#: octoprint_temp_eta/templates/temp_eta_settings.jinja2:566
+#: octoprint_temp_eta/templates/temp_eta_settings.jinja2:487
 msgid "Cool-down fit window (seconds)"
 msgstr ""
 
-#: octoprint_temp_eta/templates/temp_eta_settings.jinja2:576
+#: octoprint_temp_eta/templates/temp_eta_settings.jinja2:487
 msgid "How many seconds of recent cooldown data to use for the ETA estimate."
 msgstr ""
 
-#: octoprint_temp_eta/templates/temp_eta_settings.jinja2:583
+#: octoprint_temp_eta/templates/temp_eta_settings.jinja2:503
 msgid ""
 "The heat-up and cool-down ETA per heater and its state changes. Needs "
 "Temperature ETA to be on (General)."
 msgstr ""
 
-#: octoprint_temp_eta/templates/temp_eta_settings.jinja2:584
+#: octoprint_temp_eta/templates/temp_eta_settings.jinja2:504
 msgid "Per heater, 0.1 to 60 s. State changes go out at once."
 msgstr ""
 
-#: octoprint_temp_eta/templates/temp_eta_settings.jinja2:585
+#: octoprint_temp_eta/templates/temp_eta_settings.jinja2:505
 msgid "with ETA, state, temperature and target per heater."
 msgstr ""
 
-#: octoprint_temp_eta/templates/temp_eta_settings.jinja2:595
+#: octoprint_temp_eta/templates/temp_eta_settings.jinja2:515
 msgid "Reset profile history"
 msgstr ""
 
-#: octoprint_temp_eta/templates/temp_eta_settings.jinja2:602
-#: octoprint_temp_eta/templates/temp_eta_settings.jinja2:626
+#: octoprint_temp_eta/templates/temp_eta_settings.jinja2:522
+#: octoprint_temp_eta/templates/temp_eta_settings.jinja2:546
 msgid "Confirm reset"
 msgstr ""
 
-#: octoprint_temp_eta/templates/temp_eta_settings.jinja2:603
+#: octoprint_temp_eta/templates/temp_eta_settings.jinja2:523
 msgid ""
 "Really delete all persisted ETA history JSON files for all printer "
 "profiles?"
 msgstr ""
 
-#: octoprint_temp_eta/templates/temp_eta_settings.jinja2:605
+#: octoprint_temp_eta/templates/temp_eta_settings.jinja2:525
 msgid "History reset completed."
 msgstr ""
 
-#: octoprint_temp_eta/templates/temp_eta_settings.jinja2:606
+#: octoprint_temp_eta/templates/temp_eta_settings.jinja2:526
 #, python-brace-format
 msgid "Deleted persisted history for all profiles ({count} file(s))."
 msgstr ""
 
-#: octoprint_temp_eta/templates/temp_eta_settings.jinja2:607
+#: octoprint_temp_eta/templates/temp_eta_settings.jinja2:527
 msgid "No persisted history files found."
 msgstr ""
 
-#: octoprint_temp_eta/templates/temp_eta_settings.jinja2:609
+#: octoprint_temp_eta/templates/temp_eta_settings.jinja2:529
 msgid "Reset failed."
 msgstr ""
 
-#: octoprint_temp_eta/templates/temp_eta_settings.jinja2:610
-#: octoprint_temp_eta/templates/temp_eta_settings.jinja2:632
+#: octoprint_temp_eta/templates/temp_eta_settings.jinja2:530
+#: octoprint_temp_eta/templates/temp_eta_settings.jinja2:552
 msgid "OctoPrint API not available."
 msgstr ""
 
-#: octoprint_temp_eta/templates/temp_eta_settings.jinja2:610
+#: octoprint_temp_eta/templates/temp_eta_settings.jinja2:530
 msgid "Reset"
 msgstr ""
 
-#: octoprint_temp_eta/templates/temp_eta_settings.jinja2:612
+#: octoprint_temp_eta/templates/temp_eta_settings.jinja2:532
 msgid ""
 "Deletes all persisted ETA history JSON files for all printer profiles "
 "(stored in OctoPrint's plugin data folder)."
 msgstr ""
 
-#: octoprint_temp_eta/templates/temp_eta_settings.jinja2:619
+#: octoprint_temp_eta/templates/temp_eta_settings.jinja2:539
 msgid "Restore defaults"
 msgstr ""
 
-#: octoprint_temp_eta/templates/temp_eta_settings.jinja2:627
+#: octoprint_temp_eta/templates/temp_eta_settings.jinja2:547
 msgid "Restore all Temperature ETA settings to their default values?"
 msgstr ""
 
-#: octoprint_temp_eta/templates/temp_eta_settings.jinja2:631
+#: octoprint_temp_eta/templates/temp_eta_settings.jinja2:551
 msgid "Restore defaults failed."
 msgstr ""
 
-#: octoprint_temp_eta/templates/temp_eta_settings.jinja2:632
+#: octoprint_temp_eta/templates/temp_eta_settings.jinja2:552
 msgid "Restore"
 msgstr ""
 
-#: octoprint_temp_eta/templates/temp_eta_settings.jinja2:633
+#: octoprint_temp_eta/templates/temp_eta_settings.jinja2:553
 msgid "Restores Temperature ETA settings to their default values."
 msgstr ""
 
-#: octoprint_temp_eta/templates/temp_eta_settings.jinja2:641
+#: octoprint_temp_eta/templates/temp_eta_settings.jinja2:558
+msgid "Documentation"
+msgstr ""
+
+#: octoprint_temp_eta/templates/temp_eta_settings.jinja2:563
+msgid "Configuration"
+msgstr ""
+
+#: octoprint_temp_eta/templates/temp_eta_settings.jinja2:564
+msgid "what each setting does"
+msgstr ""
+
+#: octoprint_temp_eta/templates/temp_eta_settings.jinja2:569
+msgid "User Guide"
+msgstr ""
+
+#: octoprint_temp_eta/templates/temp_eta_settings.jinja2:570
+msgid "how to use the plugin"
+msgstr ""
+
+#: octoprint_temp_eta/templates/temp_eta_settings.jinja2:573
 msgid "How it works"
 msgstr ""
 
-#: octoprint_temp_eta/templates/temp_eta_settings.jinja2:646
+#: octoprint_temp_eta/templates/temp_eta_settings.jinja2:575
 msgid "Monitors temperature changes in real-time"
 msgstr ""
 
-#: octoprint_temp_eta/templates/temp_eta_settings.jinja2:647
+#: octoprint_temp_eta/templates/temp_eta_settings.jinja2:576
 msgid "Calculates heating rate (°C/second)"
 msgstr ""
 
-#: octoprint_temp_eta/templates/temp_eta_settings.jinja2:648
+#: octoprint_temp_eta/templates/temp_eta_settings.jinja2:577
 msgid "Estimates time to reach target temperature"
 msgstr ""
 
-#: octoprint_temp_eta/templates/temp_eta_settings.jinja2:649
+#: octoprint_temp_eta/templates/temp_eta_settings.jinja2:578
 msgid "Displays countdown in MM:SS format"
 msgstr ""
 
-#: octoprint_temp_eta/templates/temp_eta_settings.jinja2:652
+#: octoprint_temp_eta/templates/temp_eta_settings.jinja2:581
 msgid ""
-"Adjust the algorithm, threshold, and update interval above to tune the "
-"ETA calculation for your printer."
+"To tune the ETA calculation for your printer, adjust the algorithm and "
+"threshold on the Heating ETA tab and the update interval on the General "
+"tab."
 msgstr ""
 
-#: octoprint_temp_eta/templates/temp_eta_settings.jinja2:655
+#: octoprint_temp_eta/templates/temp_eta_settings.jinja2:583
 msgid "Notes"
 msgstr ""
 
-#: octoprint_temp_eta/templates/temp_eta_settings.jinja2:658
+#: octoprint_temp_eta/templates/temp_eta_settings.jinja2:586
 msgid ""
 "ETAs are only shown when the target temperature is above the current "
 "temperature and the configured threshold is met."
 msgstr ""
 
-#: octoprint_temp_eta/templates/temp_eta_settings.jinja2:661
+#: octoprint_temp_eta/templates/temp_eta_settings.jinja2:589
 msgid ""
 "If the heating rate cannot be determined (e.g. too little data or "
 "temperature jitter), the ETA may stay hidden until it stabilizes."
 msgstr ""
 
-#: octoprint_temp_eta/templates/temp_eta_settings.jinja2:663
+#: octoprint_temp_eta/templates/temp_eta_settings.jinja2:591
 msgid ""
 "Supported heaters depend on your firmware and OctoPrint: tool0, bed, and "
 "chamber (if available)."
 msgstr ""
 
-#: octoprint_temp_eta/templates/temp_eta_settings.jinja2:665
+#: octoprint_temp_eta/templates/temp_eta_settings.jinja2:593
 msgid ""
 "Optional alerts (sound/toast) can notify you when the target is reached "
 "or when the cool-down finishes."
 msgstr ""
 
-#: octoprint_temp_eta/templates/temp_eta_settings.jinja2:668
+#: octoprint_temp_eta/templates/temp_eta_settings.jinja2:596
 msgid "Algorithms"
 msgstr ""
 
-#: octoprint_temp_eta/templates/temp_eta_settings.jinja2:670
+#: octoprint_temp_eta/templates/temp_eta_settings.jinja2:598
 msgid "Exponential"
 msgstr ""
 
-#: octoprint_temp_eta/templates/temp_eta_settings.jinja2:670
+#: octoprint_temp_eta/templates/temp_eta_settings.jinja2:598
 msgid ""
 "Models the typical slow-down as the heater approaches the target "
 "temperature. This is the default and is usually the better choice, "
 "especially for heated beds, which taper off noticeably near the target."
 msgstr ""
 
-#: octoprint_temp_eta/templates/temp_eta_settings.jinja2:673
+#: octoprint_temp_eta/templates/temp_eta_settings.jinja2:601
 msgid ""
 "Assumes a roughly constant heating rate over the recent samples. Simpler "
 "and faster, but it can hold a stale estimate while a heater's rate tapers"
 " off."
 msgstr ""
 
-#: octoprint_temp_eta/templates/temp_eta_settings.jinja2:675
+#: octoprint_temp_eta/templates/temp_eta_settings.jinja2:603
 msgid "FAQ"
 msgstr ""
 
-#: octoprint_temp_eta/templates/temp_eta_settings.jinja2:677
+#: octoprint_temp_eta/templates/temp_eta_settings.jinja2:605
 msgid "Why do I see --:--?"
 msgstr ""
 
-#: octoprint_temp_eta/templates/temp_eta_settings.jinja2:678
+#: octoprint_temp_eta/templates/temp_eta_settings.jinja2:606
 msgid ""
 "This usually means an ETA is not available yet. Common reasons: the "
 "target is not high enough above the current temperature, the heating "

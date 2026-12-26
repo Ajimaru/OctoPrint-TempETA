@@ -3,7 +3,7 @@
 # Configuration
 
 The settings are under **OctoPrint Settings → Temperature ETA**, organised in tabs: General,
-Heating ETA, Cool-down ETA, MQTT and Maintenance. Numeric fields are checked when you save;
+Heating ETA, Cool-down ETA, MQTT, Maintenance and Info. Numeric fields are checked when you save;
 saving is blocked until invalid values are fixed.
 
 <img src="../assets/img/settings.png" width="640" alt="Temperature ETA settings, General tab">
@@ -72,6 +72,10 @@ on the [MQTT](MQTT.md) page.
 - **Reset profile history** deletes the persisted ETA history files of all printer profiles
   in the plugin's data folder.
 - **Restore defaults** resets this plugin's settings; history files stay.
+
+## Info
+
+Links to this wiki, and a short explanation of how the ETAs are calculated with an FAQ.
 
 ## Advanced keys
 

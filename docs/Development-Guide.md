@@ -46,9 +46,10 @@ CI runs the tests on OctoPrint 1.x and 2.x with every supported Python version (
 | `octoprint_temp_eta/__init__.py`              | Plugin: printer callback, history, ETA broadcast, persistence, settings, SimpleAPI. |
 | `octoprint_temp_eta/calculator.py`            | Stateless ETA estimators (linear and exponential, heating and cool-down).       |
 | `octoprint_temp_eta/mqtt_publisher.py`        | Per-heater MQTT publishing and state-change detection.                          |
-| `octoprint_temp_eta/mqttcore.py`              | Shared MQTT plumbing; identical in SpoolManagerExtended and MaintenanceManagerProPlus. |
+| `octoprint_temp_eta/mqttcore.py`              | Shared MQTT plumbing; identical in Spool Manager Extended and Maintenance Manager Pro Plus. |
 | `octoprint_temp_eta/static/js/temp_eta.js`    | Knockout view model: navbar, sidebar, tab, graphs, sounds, toasts, settings validation. |
 | `octoprint_temp_eta/static/js/temp_eta-mqtt.js` | The shared MQTT settings tab.                                                 |
+| `octoprint_temp_eta/static/js/settings_help.js` | The "?" icons with help texts in the settings (`help()` macro in the template). |
 | `octoprint_temp_eta/static/js/temp_eta.docs.js` | Type definitions for the documentation; not loaded by OctoPrint.             |
 | `octoprint_temp_eta/static/less/`, `css/`     | LESS source and the compiled stylesheet that ships.                             |
 | `tests/`                                      | pytest suite: calculator, MQTT, plugin behaviour.                               |
