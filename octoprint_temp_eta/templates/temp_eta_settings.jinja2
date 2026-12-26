@@ -120,6 +120,7 @@
                                data-bind="checked: settings.plugins.temp_eta.suppress_while_printing, enable: settings.plugins.temp_eta.enabled">
                     </div>
                 </div>
+                <h5 class="temp_eta_section">{{ _("Display") }}</h5>
                 <div class="control-group">
                     <label class="control-label" for="temp_eta_show_in_sidebar">{{ _("Show in sidebar") }}{{ help(_("Show ETA in OctoPrint's sidebar temperature widget.")) }}</label>
                     <div class="controls">
@@ -184,11 +185,8 @@
                         </select>
                     </div>
                 </div>
-                <div class="temp-eta-settings-divider">
-                    <hr>
-                </div>
                 <div class="temp-eta-settings-group">
-                    <h4>{{ _("Status colors") }}</h4>
+                    <h5 class="temp_eta_section">{{ _("Status colors") }}</h5>
                     <div class="control-group">
                         <label class="control-label" for="temp_eta_color_mode">{{ _("Color mode") }}{{ help(_("Time-based bands use warning/info/normal colors based on remaining time. Status mode uses fixed colors for heating, cooling, and idle.") ~ " " ~ _("Tip: These colors also apply to progress bars in status mode.")) }}</label>
                         <div class="controls">
@@ -237,11 +235,8 @@
                         </div>
                     </div>
                 </div>
-                <div class="temp-eta-settings-divider">
-                    <hr>
-                </div>
                 <div class="temp-eta-settings-group">
-                    <h4>{{ _("Update & Logging") }}</h4>
+                    <h5 class="temp_eta_section">{{ _("Update & Logging") }}</h5>
                     <!-- Update Interval -->
                     <div class="control-group">
                         <label class="control-label" for="temp_eta_update_interval">{{ _("Update Interval (seconds)") }}{{ help(_("How often to update ETA display (lower = more responsive, higher = less CPU)")) }}</label>
@@ -278,11 +273,8 @@
                         </div>
                     </div>
                 </div>
-                <div class="temp-eta-settings-divider">
-                    <hr>
-                </div>
                 <div class="temp-eta-settings-group">
-                    <h4>{{ _("Sound alerts") }}</h4>
+                    <h5 class="temp_eta_section">{{ _("Sound alerts") }}</h5>
                     <div class="control-group">
                         <label class="control-label" for="temp_eta_sound_enabled">{{ _("Enable sound alerts") }}{{ help(_("Some browsers require a user interaction before sound can play. Use the Test button to grant permission.")) }}</label>
                         <div class="controls">
@@ -345,11 +337,8 @@
                         </div>
                     </div>
                 </div>
-                <div class="temp-eta-settings-divider">
-                    <hr>
-                </div>
                 <div class="temp-eta-settings-group">
-                    <h4>{{ _("Browser notifications") }}</h4>
+                    <h5 class="temp_eta_section">{{ _("Browser notifications") }}</h5>
                     <div class="control-group">
                         <label class="control-label" for="temp_eta_notification_enabled">{{ _("Enable browser notifications") }}{{ help(_("Show small toast notifications in the top-right corner of the OctoPrint UI.")) }}</label>
                         <div class="controls">
@@ -429,6 +418,7 @@
                         </select>
                     </div>
                 </div>
+                <h5 class="temp_eta_section">{{ _("Target temperatures") }}</h5>
                 <div class="control-group">
                     <label class="control-label" for="temp_eta_cooldown_target_tool0">{{ _("Cool-down target (tool0)") }}{{ help(_("Target temperature for tool0 when using threshold mode.")) }}</label>
                     <div class="controls">
@@ -478,6 +468,7 @@
                                data-allow-empty="true">
                     </div>
                 </div>
+                <h5 class="temp_eta_section">{{ _("Calculation") }}</h5>
                 <div class="control-group">
                     <label class="control-label" for="temp_eta_cooldown_hysteresis_c">{{ _("Cool-down hysteresis (°C)") }}{{ help(_("Stop showing Cool-down ETA when within this temperature band of the cool-down target.")) }}</label>
                     <div class="controls">
@@ -566,9 +557,9 @@
             <div class="tab-pane" id="temp_eta_settings_tab_help">
                 <div class="panel panel-info">
                     <div class="panel-heading">
-                        <h4 class="panel-title">
+                        <h5 class="temp_eta_section">
                             <i class="fa fa-info-circle"></i> {{ _("How it works") }}
-                        </h4>
+                        </h5>
                     </div>
                     <div class="panel-body">
                         <ul>
@@ -580,8 +571,7 @@
                         <p>
                             <small>{{ _("Adjust the algorithm, threshold, and update interval above to tune the ETA calculation for your printer.") }}</small>
                         </p>
-                        <hr>
-                        <h5>{{ _("Notes") }}</h5>
+                        <h5 class="temp_eta_section">{{ _("Notes") }}</h5>
                         <ul>
                             <li>
                                 {{ _("ETAs are only shown when the target temperature is above the current temperature and the configured threshold is met.") }}
@@ -594,14 +584,14 @@
                                 {{ _("Optional alerts (sound/toast) can notify you when the target is reached or when the cool-down finishes.") }}
                             </li>
                         </ul>
-                        <h5>{{ _("Algorithms") }}</h5>
+                        <h5 class="temp_eta_section">{{ _("Algorithms") }}</h5>
                         <p>
                             <strong>{{ _("Exponential") }}</strong>: {{ _("Models the typical slow-down as the heater approaches the target temperature. This is the default and is usually the better choice, especially for heated beds, which taper off noticeably near the target.") }}
                         </p>
                         <p>
                             <strong>{{ _("Linear") }}</strong>: {{ _("Assumes a roughly constant heating rate over the recent samples. Simpler and faster, but it can hold a stale estimate while a heater's rate tapers off.") }}
                         </p>
-                        <h5>{{ _("FAQ") }}</h5>
+                        <h5 class="temp_eta_section">{{ _("FAQ") }}</h5>
                         <p>
                             <strong>{{ _("Why do I see --:--?") }}</strong>
                             {{ _("This usually means an ETA is not available yet. Common reasons: the target is not high enough above the current temperature, the heating threshold is not met, or there is not enough stable data to calculate a rate.") }}
