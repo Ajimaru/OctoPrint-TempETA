@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: OctoPrint-TempETA 0.9.3\n"
 "Report-Msgid-Bugs-To: ajimaru_gdr@pm.me\n"
-"POT-Creation-Date: 2026-12-26 13:54+0100\n"
+"POT-Creation-Date: 2026-12-26 14:51+0100\n"
 "PO-Revision-Date: 2026-01-08 12:00+0000\n"
 "Last-Translator: Ajimaru\n"
 "Language: de\n"
@@ -426,7 +426,7 @@ msgid "Exponential (default)"
 msgstr "Exponentiell (Standard)"
 
 #: octoprint_temp_eta/templates/temp_eta_settings.jinja2:100
-#: octoprint_temp_eta/templates/temp_eta_settings.jinja2:592
+#: octoprint_temp_eta/templates/temp_eta_settings.jinja2:586
 msgid "Linear"
 msgstr "Linear"
 
@@ -912,27 +912,27 @@ msgstr "Wiederherstellen"
 msgid "Restores Temperature ETA settings to their default values."
 msgstr "Stellt die Temperature-ETA-Einstellungen auf Standardwerte zurück."
 
-#: octoprint_temp_eta/templates/temp_eta_settings.jinja2:561
+#: octoprint_temp_eta/templates/temp_eta_settings.jinja2:558
 msgid "How it works"
 msgstr "So funktioniert es"
 
-#: octoprint_temp_eta/templates/temp_eta_settings.jinja2:566
+#: octoprint_temp_eta/templates/temp_eta_settings.jinja2:560
 msgid "Monitors temperature changes in real-time"
 msgstr "Überwacht Temperaturänderungen in Echtzeit"
 
-#: octoprint_temp_eta/templates/temp_eta_settings.jinja2:567
+#: octoprint_temp_eta/templates/temp_eta_settings.jinja2:561
 msgid "Calculates heating rate (°C/second)"
 msgstr "Berechnet die Heizrate (°C/Sekunde)"
 
-#: octoprint_temp_eta/templates/temp_eta_settings.jinja2:568
+#: octoprint_temp_eta/templates/temp_eta_settings.jinja2:562
 msgid "Estimates time to reach target temperature"
 msgstr "Schätzt die Zeit bis zur Zieltemperatur"
 
-#: octoprint_temp_eta/templates/temp_eta_settings.jinja2:569
+#: octoprint_temp_eta/templates/temp_eta_settings.jinja2:563
 msgid "Displays countdown in MM:SS format"
 msgstr "Zeigt den Countdown im Format MM:SS an"
 
-#: octoprint_temp_eta/templates/temp_eta_settings.jinja2:572
+#: octoprint_temp_eta/templates/temp_eta_settings.jinja2:566
 msgid ""
 "Adjust the algorithm, threshold, and update interval above to tune the "
 "ETA calculation for your printer."
@@ -940,11 +940,11 @@ msgstr ""
 "Passe oben Algorithmus, Schwelle und Aktualisierungsintervall an, um die "
 "ETA-Berechnung für deinen Drucker abzustimmen."
 
-#: octoprint_temp_eta/templates/temp_eta_settings.jinja2:574
+#: octoprint_temp_eta/templates/temp_eta_settings.jinja2:568
 msgid "Notes"
 msgstr "Hinweise"
 
-#: octoprint_temp_eta/templates/temp_eta_settings.jinja2:577
+#: octoprint_temp_eta/templates/temp_eta_settings.jinja2:571
 msgid ""
 "ETAs are only shown when the target temperature is above the current "
 "temperature and the configured threshold is met."
@@ -952,7 +952,7 @@ msgstr ""
 "ETAs werden nur angezeigt, wenn die Zieltemperatur über der aktuellen "
 "Temperatur liegt und die konfigurierte Schwelle erfüllt ist."
 
-#: octoprint_temp_eta/templates/temp_eta_settings.jinja2:580
+#: octoprint_temp_eta/templates/temp_eta_settings.jinja2:574
 msgid ""
 "If the heating rate cannot be determined (e.g. too little data or "
 "temperature jitter), the ETA may stay hidden until it stabilizes."
@@ -961,7 +961,7 @@ msgstr ""
 "Temperaturschwankungen), bleibt die ETA ggf. ausgeblendet, bis sie stabil"
 " ist."
 
-#: octoprint_temp_eta/templates/temp_eta_settings.jinja2:582
+#: octoprint_temp_eta/templates/temp_eta_settings.jinja2:576
 msgid ""
 "Supported heaters depend on your firmware and OctoPrint: tool0, bed, and "
 "chamber (if available)."
@@ -969,7 +969,7 @@ msgstr ""
 "Unterstützte Heizelemente hängen von Firmware und OctoPrint ab: tool0, "
 "bed und chamber (falls verfügbar)."
 
-#: octoprint_temp_eta/templates/temp_eta_settings.jinja2:584
+#: octoprint_temp_eta/templates/temp_eta_settings.jinja2:578
 msgid ""
 "Optional alerts (sound/toast) can notify you when the target is reached "
 "or when the cool-down finishes."
@@ -977,15 +977,15 @@ msgstr ""
 "Optionale Alarme (Sound/Toast) können dich benachrichtigen, wenn das Ziel"
 " erreicht ist oder wenn der Cool-down abgeschlossen ist."
 
-#: octoprint_temp_eta/templates/temp_eta_settings.jinja2:587
+#: octoprint_temp_eta/templates/temp_eta_settings.jinja2:581
 msgid "Algorithms"
 msgstr "Algorithmen"
 
-#: octoprint_temp_eta/templates/temp_eta_settings.jinja2:589
+#: octoprint_temp_eta/templates/temp_eta_settings.jinja2:583
 msgid "Exponential"
 msgstr "Exponentiell"
 
-#: octoprint_temp_eta/templates/temp_eta_settings.jinja2:589
+#: octoprint_temp_eta/templates/temp_eta_settings.jinja2:583
 msgid ""
 "Models the typical slow-down as the heater approaches the target "
 "temperature. This is the default and is usually the better choice, "
@@ -996,7 +996,7 @@ msgstr ""
 "besonders für Heizbetten, deren Heizrate nahe der Zieltemperatur deutlich"
 " nachlässt."
 
-#: octoprint_temp_eta/templates/temp_eta_settings.jinja2:592
+#: octoprint_temp_eta/templates/temp_eta_settings.jinja2:586
 msgid ""
 "Assumes a roughly constant heating rate over the recent samples. Simpler "
 "and faster, but it can hold a stale estimate while a heater's rate tapers"
@@ -1006,15 +1006,15 @@ msgstr ""
 "aus. Einfacher und schneller, kann aber an einer veralteten Schätzung "
 "festhalten, wenn die Heizrate nachlässt."
 
-#: octoprint_temp_eta/templates/temp_eta_settings.jinja2:594
+#: octoprint_temp_eta/templates/temp_eta_settings.jinja2:588
 msgid "FAQ"
 msgstr "FAQ"
 
-#: octoprint_temp_eta/templates/temp_eta_settings.jinja2:596
+#: octoprint_temp_eta/templates/temp_eta_settings.jinja2:590
 msgid "Why do I see --:--?"
 msgstr "Warum sehe ich --:--?"
 
-#: octoprint_temp_eta/templates/temp_eta_settings.jinja2:597
+#: octoprint_temp_eta/templates/temp_eta_settings.jinja2:591
 msgid ""
 "This usually means an ETA is not available yet. Common reasons: the "
 "target is not high enough above the current temperature, the heating "
