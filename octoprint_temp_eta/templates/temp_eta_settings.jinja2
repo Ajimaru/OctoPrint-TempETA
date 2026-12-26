@@ -1,3 +1,9 @@
+{# help(text): "?" icon with a help bubble, see static/js/settings_help.js. #}
+{% macro help(text) -%}
+    &nbsp;<span class="temp_eta_help"
+                tabindex="0"
+                role="note">?<span class="temp_eta_help_text">{{ text }}</span></span>
+{%- endmacro %}
 <h2 style="font-size: 26px">
     <img src="{{ url_for('plugin.temp_eta.static', filename='img/temp_eta_header.svg') }}"
          alt=""
@@ -49,19 +55,17 @@
         <div class="tab-content">
             <div class="tab-pane" id="temp_eta_settings_tab_heating">
                 <div class="control-group">
-                    <label class="control-label"
-                           for="temp_eta_enable_heating_eta">{{ _("Enable heating ETA") }}</label>
+                    <label class="control-label" for="temp_eta_enable_heating_eta">{{ _("Enable heating ETA") }}{{ help(_("Show an estimated time to reach the target temperature while heating.")) }}</label>
                     <div class="controls">
                         <input type="checkbox"
                                id="temp_eta_enable_heating_eta"
                                data-bind="checked: settings.plugins.temp_eta.enable_heating_eta, enable: settings.plugins.temp_eta.enabled">
-                        <p class="help-block">{{ _("Show an estimated time to reach the target temperature while heating.") }}</p>
                     </div>
                 </div>
                 <!-- Heating Threshold -->
                 <div class="control-group">
                     <label class="control-label" for="temp_eta_threshold">
-                        {{ _("Heating threshold") }} <span data-bind="text: thresholdUnitLabel"></span>
+                        {{ _("Heating threshold") }} <span data-bind="text: thresholdUnitLabel"></span>{{ help(_("Start ETA when target is this many degrees away")) }}
                     </label>
                     <div class="controls">
                         <input type="number"
@@ -71,12 +75,10 @@
                                min="1"
                                max="50"
                                step="0.5">
-                        <p class="help-block">{{ _("Start ETA when target is this many degrees away") }}</p>
                     </div>
                 </div>
                 <div class="control-group">
-                    <label class="control-label"
-                           for="temp_eta_threshold_unit">{{ _("Threshold unit") }}</label>
+                    <label class="control-label" for="temp_eta_threshold_unit">{{ _("Threshold unit") }}{{ help(_("Internally, the calculation uses °C. If you choose °F here, the value will be converted automatically.")) }}</label>
                     <div class="controls">
                         <select class="input-xlarge"
                                 id="temp_eta_threshold_unit"
@@ -85,15 +87,11 @@
                             <option value="f">{{ _("Fahrenheit (°F)") }}</option>
                             <option value="octoprint">{{ _("Follow temperature display") }}</option>
                         </select>
-                        <p class="help-block">
-                            {{ _("Internally, the calculation uses °C. If you choose °F here, the value will be converted automatically.") }}
-                        </p>
                     </div>
                 </div>
                 <!-- Algorithm Selection -->
                 <div class="control-group">
-                    <label class="control-label"
-                           for="temp_eta_algorithm">{{ _("Calculation Algorithm") }}</label>
+                    <label class="control-label" for="temp_eta_algorithm">{{ _("Calculation Algorithm") }}{{ help(_("Exponential: Accounts for thermal asymptotic behavior, more accurate near the target. Linear: Assumes constant heating rate, simple and fast.")) }}</label>
                     <div class="controls">
                         <select class="input-xlarge"
                                 id="temp_eta_algorithm"
@@ -101,89 +99,69 @@
                             <option value="exponential">{{ _("Exponential (default)") }}</option>
                             <option value="linear">{{ _("Linear") }}</option>
                         </select>
-                        <p class="help-block">
-                            {{ _("Exponential: Accounts for thermal asymptotic behavior, more accurate near the target. Linear: Assumes constant heating rate, simple and fast.") }}
-                        </p>
                     </div>
                 </div>
             </div>
             <div class="tab-pane active" id="temp_eta_settings_tab_shared">
                 <!-- Enable/Disable Plugin -->
                 <div class="control-group">
-                    <label class="control-label"
-                           for="temp_eta_enabled">{{ _("Enable Temperature ETA") }}</label>
+                    <label class="control-label" for="temp_eta_enabled">{{ _("Enable Temperature ETA") }}{{ help(_("Enable or disable the Temperature ETA plugin and all of its features.")) }}</label>
                     <div class="controls">
                         <input type="checkbox"
                                id="temp_eta_enabled"
                                data-bind="checked: settings.plugins.temp_eta.enabled">
-                        <p class="help-block">{{ _("Enable or disable the Temperature ETA plugin and all of its features.") }}</p>
                     </div>
                 </div>
                 <div class="control-group">
-                    <label class="control-label"
-                           for="temp_eta_suppress_while_printing">{{ _("Hide ETA while printing") }}</label>
+                    <label class="control-label" for="temp_eta_suppress_while_printing">{{ _("Hide ETA while printing") }}{{ help(_("If disabled: ETA is shown when the temperature difference to the target is at least the heating threshold. If enabled: ETA is only shown when no print job is active.")) }}</label>
                     <div class="controls">
                         <input type="checkbox"
                                id="temp_eta_suppress_while_printing"
                                data-bind="checked: settings.plugins.temp_eta.suppress_while_printing, enable: settings.plugins.temp_eta.enabled">
-                        <p class="help-block">
-                            {{ _("If disabled: ETA is shown when the temperature difference to the target is at least the heating threshold. If enabled: ETA is only shown when no print job is active.") }}
-                        </p>
                     </div>
                 </div>
                 <div class="control-group">
-                    <label class="control-label"
-                           for="temp_eta_show_in_sidebar">{{ _("Show in sidebar") }}</label>
+                    <label class="control-label" for="temp_eta_show_in_sidebar">{{ _("Show in sidebar") }}{{ help(_("Show ETA in OctoPrint's sidebar temperature widget.")) }}</label>
                     <div class="controls">
                         <input type="checkbox"
                                id="temp_eta_show_in_sidebar"
                                data-bind="checked: settings.plugins.temp_eta.show_in_sidebar, enable: settings.plugins.temp_eta.enabled">
-                        <p class="help-block">{{ _("Show ETA in OctoPrint's sidebar temperature widget.") }}</p>
                     </div>
                 </div>
                 <div class="control-group">
-                    <label class="control-label"
-                           for="temp_eta_show_in_navbar">{{ _("Show in navbar") }}</label>
+                    <label class="control-label" for="temp_eta_show_in_navbar">{{ _("Show in navbar") }}{{ help(_("Show ETA in the top navigation bar.")) }}</label>
                     <div class="controls">
                         <input type="checkbox"
                                id="temp_eta_show_in_navbar"
                                data-bind="checked: settings.plugins.temp_eta.show_in_navbar, enable: settings.plugins.temp_eta.enabled">
-                        <p class="help-block">{{ _("Show ETA in the top navigation bar.") }}</p>
                     </div>
                 </div>
                 <div class="control-group">
-                    <label class="control-label"
-                           for="temp_eta_show_in_tab">{{ _("Show in tab") }}</label>
+                    <label class="control-label" for="temp_eta_show_in_tab">{{ _("Show in tab") }}{{ help(_("Show ETA in the dedicated Temperature ETA tab.")) }}</label>
                     <div class="controls">
                         <input type="checkbox"
                                id="temp_eta_show_in_tab"
                                data-bind="checked: settings.plugins.temp_eta.show_in_tab, enable: settings.plugins.temp_eta.enabled">
-                        <p class="help-block">{{ _("Show ETA in the dedicated Temperature ETA tab.") }}</p>
                     </div>
                 </div>
                 <div class="control-group">
-                    <label class="control-label"
-                           for="temp_eta_show_progress_bars">{{ _("Show progress bars") }}</label>
+                    <label class="control-label" for="temp_eta_show_progress_bars">{{ _("Show progress bars") }}{{ help(_("Show heating progress bars in the sidebar and tab views.")) }}</label>
                     <div class="controls">
                         <input type="checkbox"
                                id="temp_eta_show_progress_bars"
                                data-bind="checked: settings.plugins.temp_eta.show_progress_bars, enable: settings.plugins.temp_eta.enabled">
-                        <p class="help-block">{{ _("Show heating progress bars in the sidebar and tab views.") }}</p>
                     </div>
                 </div>
                 <div class="control-group">
-                    <label class="control-label"
-                           for="temp_eta_show_historical_graph">{{ _("Show historical graph") }}</label>
+                    <label class="control-label" for="temp_eta_show_historical_graph">{{ _("Show historical graph") }}{{ help(_("Show a small temperature history graph in the Temperature ETA tab.")) }}</label>
                     <div class="controls">
                         <input type="checkbox"
                                id="temp_eta_show_historical_graph"
                                data-bind="checked: settings.plugins.temp_eta.show_historical_graph, enable: settings.plugins.temp_eta.enabled">
-                        <p class="help-block">{{ _("Show a small temperature history graph in the Temperature ETA tab.") }}</p>
                     </div>
                 </div>
                 <div class="control-group">
-                    <label class="control-label"
-                           for="temp_eta_hist_graph_window">{{ _("Historical graph window (seconds)") }}</label>
+                    <label class="control-label" for="temp_eta_hist_graph_window">{{ _("Historical graph window (seconds)") }}{{ help(_("How many seconds of temperature history to display (per heater).")) }}</label>
                     <div class="controls">
                         <input type="number"
                                class="input-small"
@@ -192,12 +170,10 @@
                                min="30"
                                max="1800"
                                step="10">
-                        <p class="help-block">{{ _("How many seconds of temperature history to display (per heater).") }}</p>
                     </div>
                 </div>
                 <div class="control-group">
-                    <label class="control-label"
-                           for="temp_eta_temp_display">{{ _("Temperature display") }}</label>
+                    <label class="control-label" for="temp_eta_temp_display">{{ _("Temperature display") }}{{ help(_("This dropdown can override OctoPrint's own setting “Show temperatures in Fahrenheit as well as Celsius” (Settings → Appearance).")) }}</label>
                     <div class="controls">
                         <select class="input-xlarge"
                                 id="temp_eta_temp_display"
@@ -206,9 +182,6 @@
                             <option value="c">{{ _("Celsius (°C)") }}</option>
                             <option value="cf">{{ _("Celsius + Fahrenheit (°C/°F)") }}</option>
                         </select>
-                        <p class="help-block">
-                            {{ _("Tip: In OctoPrint Settings → Appearance you can enable “Show temperatures in Fahrenheit as well as Celsius”. This plugin can also override that via the dropdown above.") }}
-                        </p>
                     </div>
                 </div>
                 <div class="temp-eta-settings-divider">
@@ -217,8 +190,7 @@
                 <div class="temp-eta-settings-group">
                     <h4>{{ _("Status colors") }}</h4>
                     <div class="control-group">
-                        <label class="control-label"
-                               for="temp_eta_color_mode">{{ _("Color mode") }}</label>
+                        <label class="control-label" for="temp_eta_color_mode">{{ _("Color mode") }}{{ help(_("Time-based bands use warning/info/normal colors based on remaining time. Status mode uses fixed colors for heating, cooling, and idle.") ~ " " ~ _("Tip: These colors also apply to progress bars in status mode.")) }}</label>
                         <div class="controls">
                             <select class="input-xlarge"
                                     id="temp_eta_color_mode"
@@ -226,14 +198,10 @@
                                 <option value="bands">{{ _("Time-based bands (default)") }}</option>
                                 <option value="status">{{ _("Status colors (heating/cooling/idle)") }}</option>
                             </select>
-                            <p class="help-block">
-                                {{ _("Time-based bands use warning/info/normal colors based on remaining time. Status mode uses fixed colors for heating, cooling, and idle.") }}
-                            </p>
                         </div>
                     </div>
                     <div class="control-group">
-                        <label class="control-label"
-                               for="temp_eta_color_heating">{{ _("Heating color") }}</label>
+                        <label class="control-label" for="temp_eta_color_heating">{{ _("Heating color") }}{{ help(_("Used when a heater is actively heating (status color mode).")) }}</label>
                         <div class="controls">
                             <input type="color"
                                    id="temp_eta_color_heating"
@@ -242,12 +210,10 @@
                                    class="input-small"
                                    style="margin-left: 8px"
                                    data-bind="value: settings.plugins.temp_eta.color_heating, enable: settings.plugins.temp_eta.enabled && settings.plugins.temp_eta.color_mode() === 'status'">
-                            <p class="help-block">{{ _("Used when a heater is actively heating (status color mode).") }}</p>
                         </div>
                     </div>
                     <div class="control-group">
-                        <label class="control-label"
-                               for="temp_eta_color_cooling">{{ _("Cooling color") }}</label>
+                        <label class="control-label" for="temp_eta_color_cooling">{{ _("Cooling color") }}{{ help(_("Used when a heater is cooling down (status color mode).")) }}</label>
                         <div class="controls">
                             <input type="color"
                                    id="temp_eta_color_cooling"
@@ -256,12 +222,10 @@
                                    class="input-small"
                                    style="margin-left: 8px"
                                    data-bind="value: settings.plugins.temp_eta.color_cooling, enable: settings.plugins.temp_eta.enabled && settings.plugins.temp_eta.color_mode() === 'status'">
-                            <p class="help-block">{{ _("Used when a heater is cooling down (status color mode).") }}</p>
                         </div>
                     </div>
                     <div class="control-group">
-                        <label class="control-label"
-                               for="temp_eta_color_idle">{{ _("Idle color") }}</label>
+                        <label class="control-label" for="temp_eta_color_idle">{{ _("Idle color") }}{{ help(_("Used when a heater is idle (status color mode).")) }}</label>
                         <div class="controls">
                             <input type="color"
                                    id="temp_eta_color_idle"
@@ -270,7 +234,6 @@
                                    class="input-small"
                                    style="margin-left: 8px"
                                    data-bind="value: settings.plugins.temp_eta.color_idle, enable: settings.plugins.temp_eta.enabled && settings.plugins.temp_eta.color_mode() === 'status'">
-                            <p class="help-block">{{ _("Tip: These colors also apply to progress bars in status mode.") }}</p>
                         </div>
                     </div>
                 </div>
@@ -281,8 +244,7 @@
                     <h4>{{ _("Update & Logging") }}</h4>
                     <!-- Update Interval -->
                     <div class="control-group">
-                        <label class="control-label"
-                               for="temp_eta_update_interval">{{ _("Update Interval (seconds)") }}</label>
+                        <label class="control-label" for="temp_eta_update_interval">{{ _("Update Interval (seconds)") }}{{ help(_("How often to update ETA display (lower = more responsive, higher = less CPU)")) }}</label>
                         <div class="controls">
                             <input type="number"
                                    class="input-small"
@@ -291,13 +253,11 @@
                                    min="0.1"
                                    max="5"
                                    step="0.1">
-                            <p class="help-block">{{ _("How often to update ETA display (lower = more responsive, higher = less CPU)") }}</p>
                         </div>
                     </div>
                     <!-- History Size -->
                     <div class="control-group">
-                        <label class="control-label"
-                               for="temp_eta_history_size">{{ _("Temperature History Size") }}</label>
+                        <label class="control-label" for="temp_eta_history_size">{{ _("Temperature History Size") }}{{ help(_("Number of temperature samples to keep in history")) }}</label>
                         <div class="controls">
                             <input type="number"
                                    class="input-small"
@@ -306,18 +266,15 @@
                                    min="10"
                                    max="300"
                                    step="10">
-                            <p class="help-block">{{ _("Number of temperature samples to keep in history") }}</p>
                         </div>
                     </div>
                     <!-- Debug Logging -->
                     <div class="control-group">
-                        <label class="control-label"
-                               for="temp_eta_debug_logging">{{ _("Enable debug logging") }}</label>
+                        <label class="control-label" for="temp_eta_debug_logging">{{ _("Enable debug logging") }}{{ help(_("Write additional debug information to the OctoPrint log (may be noisy)")) }}</label>
                         <div class="controls">
                             <input type="checkbox"
                                    id="temp_eta_debug_logging"
                                    data-bind="checked: settings.plugins.temp_eta.debug_logging, enable: settings.plugins.temp_eta.enabled">
-                            <p class="help-block">{{ _("Write additional debug information to the OctoPrint log (may be noisy)") }}</p>
                         </div>
                     </div>
                 </div>
@@ -327,19 +284,15 @@
                 <div class="temp-eta-settings-group">
                     <h4>{{ _("Sound alerts") }}</h4>
                     <div class="control-group">
-                        <label class="control-label"
-                               for="temp_eta_sound_enabled">{{ _("Enable sound alerts") }}</label>
+                        <label class="control-label" for="temp_eta_sound_enabled">{{ _("Enable sound alerts") }}{{ help(_("Some browsers require a user interaction before sound can play. Use the Test button to grant permission.")) }}</label>
                         <div class="controls">
                             <input type="checkbox"
                                    id="temp_eta_sound_enabled"
                                    data-bind="checked: settings.plugins.temp_eta.sound_enabled, enable: settings.plugins.temp_eta.enabled">
-                            <p class="help-block">
-                                {{ _("Some browsers require a user interaction before sound can play. Use the Test button to grant permission.") }}
-                            </p>
                         </div>
                     </div>
                     <div class="control-group">
-                        <label class="control-label">{{ _("Events") }}</label>
+                        <label class="control-label">{{ _("Events") }}{{ help(_("Choose which events should play a sound alert.")) }}</label>
                         <div class="controls">
                             <label class="checkbox">
                                 <input type="checkbox"
@@ -351,12 +304,10 @@
                                        data-bind="checked: settings.plugins.temp_eta.sound_cooldown_finished, enable: settings.plugins.temp_eta.enabled && settings.plugins.temp_eta.sound_enabled">
                                 {{ _("Cooldown finished") }}
                             </label>
-                            <p class="help-block">{{ _("Choose which events should play a sound alert.") }}</p>
                         </div>
                     </div>
                     <div class="control-group">
-                        <label class="control-label"
-                               for="temp_eta_sound_volume">{{ _("Volume") }}</label>
+                        <label class="control-label" for="temp_eta_sound_volume">{{ _("Volume") }}{{ help(_("Adjust the sound alert volume.")) }}</label>
                         <div class="controls">
                             <input type="range"
                                    id="temp_eta_sound_volume"
@@ -366,12 +317,10 @@
                                    data-bind="value: settings.plugins.temp_eta.sound_volume, enable: settings.plugins.temp_eta.enabled && settings.plugins.temp_eta.sound_enabled">
                             <span style="margin-left: 8px"
                                   data-bind="text: Math.round((settings.plugins.temp_eta.sound_volume() || 0) * 100) + '%'">50%</span>
-                            <p class="help-block">{{ _("Adjust the sound alert volume.") }}</p>
                         </div>
                     </div>
                     <div class="control-group">
-                        <label class="control-label"
-                               for="temp_eta_sound_min_interval_s">{{ _("Minimum interval (seconds)") }}</label>
+                        <label class="control-label" for="temp_eta_sound_min_interval_s">{{ _("Minimum interval (seconds)") }}{{ help(_("Rate limit to avoid repeated beeps due to small target/temperature jitter.")) }}</label>
                         <div class="controls">
                             <input type="number"
                                    class="input-small"
@@ -380,18 +329,16 @@
                                    min="0"
                                    max="300"
                                    step="1">
-                            <p class="help-block">{{ _("Rate limit to avoid repeated beeps due to small target/temperature jitter.") }}</p>
                         </div>
                     </div>
                     <div class="control-group">
-                        <label class="control-label">{{ _("Test") }}</label>
+                        <label class="control-label">{{ _("Test") }}{{ help(_("Plays a short test sound using the current volume setting.")) }}</label>
                         <div class="controls">
                             <button type="button"
                                     class="btn"
                                     data-bind="click: testSound, enable: settings.plugins.temp_eta.enabled">
                                 {{ _("Play test sound") }}
                             </button>
-                            <p class="help-block">{{ _("Plays a short test sound using the current volume setting.") }}</p>
                             <p class="help-block" data-bind="visible: soundBlocked">
                                 {{ _("Sound is currently blocked by the browser. Click the Test button (or interact with the page) to enable audio playback.") }}
                             </p>
@@ -404,17 +351,15 @@
                 <div class="temp-eta-settings-group">
                     <h4>{{ _("Browser notifications") }}</h4>
                     <div class="control-group">
-                        <label class="control-label"
-                               for="temp_eta_notification_enabled">{{ _("Enable browser notifications") }}</label>
+                        <label class="control-label" for="temp_eta_notification_enabled">{{ _("Enable browser notifications") }}{{ help(_("Show small toast notifications in the top-right corner of the OctoPrint UI.")) }}</label>
                         <div class="controls">
                             <input type="checkbox"
                                    id="temp_eta_notification_enabled"
                                    data-bind="checked: settings.plugins.temp_eta.notification_enabled, enable: settings.plugins.temp_eta.enabled">
-                            <p class="help-block">{{ _("Show small toast notifications in the top-right corner of the OctoPrint UI.") }}</p>
                         </div>
                     </div>
                     <div class="control-group">
-                        <label class="control-label">{{ _("Events") }}</label>
+                        <label class="control-label">{{ _("Events") }}{{ help(_("Choose which events should show a browser notification.")) }}</label>
                         <div class="controls">
                             <label class="checkbox">
                                 <input type="checkbox"
@@ -426,12 +371,10 @@
                                        data-bind="checked: settings.plugins.temp_eta.notification_cooldown_finished, enable: settings.plugins.temp_eta.enabled && settings.plugins.temp_eta.notification_enabled">
                                 {{ _("Cooldown finished") }}
                             </label>
-                            <p class="help-block">{{ _("Choose which events should show a browser notification.") }}</p>
                         </div>
                     </div>
                     <div class="control-group">
-                        <label class="control-label"
-                               for="temp_eta_notification_timeout_s">{{ _("Timeout (seconds)") }}</label>
+                        <label class="control-label" for="temp_eta_notification_timeout_s">{{ _("Timeout (seconds)") }}{{ help(_("How long a notification stays visible before it disappears automatically.")) }}</label>
                         <div class="controls">
                             <input type="number"
                                    class="input-small"
@@ -440,12 +383,10 @@
                                    min="1"
                                    max="60"
                                    step="1">
-                            <p class="help-block">{{ _("How long a notification stays visible before it disappears automatically.") }}</p>
                         </div>
                     </div>
                     <div class="control-group">
-                        <label class="control-label"
-                               for="temp_eta_notification_min_interval_s">{{ _("Minimum interval (seconds)") }}</label>
+                        <label class="control-label" for="temp_eta_notification_min_interval_s">{{ _("Minimum interval (seconds)") }}{{ help(_("Rate limit to avoid repeated notifications due to small target/temperature jitter.")) }}</label>
                         <div class="controls">
                             <input type="number"
                                    class="input-small"
@@ -454,36 +395,31 @@
                                    min="0"
                                    max="300"
                                    step="1">
-                            <p class="help-block">{{ _("Rate limit to avoid repeated notifications due to small target/temperature jitter.") }}</p>
                         </div>
                     </div>
                     <div class="control-group">
-                        <label class="control-label">{{ _("Test") }}</label>
+                        <label class="control-label">{{ _("Test") }}{{ help(_("Shows a sample browser notification using the current timeout setting.")) }}</label>
                         <div class="controls">
                             <button type="button"
                                     class="btn"
                                     data-bind="click: testNotification, enable: settings.plugins.temp_eta.enabled">
                                 {{ _("Show test notification") }}
                             </button>
-                            <p class="help-block">{{ _("Shows a sample browser notification using the current timeout setting.") }}</p>
                         </div>
                     </div>
                 </div>
             </div>
             <div class="tab-pane" id="temp_eta_settings_tab_cooldown">
                 <div class="control-group">
-                    <label class="control-label"
-                           for="temp_eta_enable_cooldown_eta">{{ _("Enable cool-down ETA") }}</label>
+                    <label class="control-label" for="temp_eta_enable_cooldown_eta">{{ _("Enable cool-down ETA") }}{{ help(_("Show an estimated time to cool down when no target temperature is set.")) }}</label>
                     <div class="controls">
                         <input type="checkbox"
                                id="temp_eta_enable_cooldown_eta"
                                data-bind="checked: settings.plugins.temp_eta.enable_cooldown_eta, enable: settings.plugins.temp_eta.enabled">
-                        <p class="help-block">{{ _("Show an estimated time to cool down when no target temperature is set.") }}</p>
                     </div>
                 </div>
                 <div class="control-group">
-                    <label class="control-label"
-                           for="temp_eta_cooldown_mode">{{ _("Cool-down mode") }}</label>
+                    <label class="control-label" for="temp_eta_cooldown_mode">{{ _("Cool-down mode") }}{{ help(_("Threshold: cool down to a fixed target per heater. Ambient: cool down close to ambient temperature (uses an ambient value if set, otherwise estimates from recent data).")) }}</label>
                     <div class="controls">
                         <select class="input-xlarge"
                                 id="temp_eta_cooldown_mode"
@@ -491,14 +427,10 @@
                             <option value="threshold">{{ _("Threshold target (default)") }}</option>
                             <option value="ambient">{{ _("Ambient-based target") }}</option>
                         </select>
-                        <p class="help-block">
-                            {{ _("Threshold: cool down to a fixed target per heater. Ambient: cool down close to ambient temperature (uses an ambient value if set, otherwise estimates from recent data).") }}
-                        </p>
                     </div>
                 </div>
                 <div class="control-group">
-                    <label class="control-label"
-                           for="temp_eta_cooldown_target_tool0">{{ _("Cool-down target (tool0)") }}</label>
+                    <label class="control-label" for="temp_eta_cooldown_target_tool0">{{ _("Cool-down target (tool0)") }}{{ help(_("Target temperature for tool0 when using threshold mode.")) }}</label>
                     <div class="controls">
                         <input type="number"
                                class="input-small"
@@ -507,12 +439,10 @@
                                min="0"
                                max="400"
                                step="1">
-                        <p class="help-block">{{ _("Target temperature for tool0 when using threshold mode.") }}</p>
                     </div>
                 </div>
                 <div class="control-group">
-                    <label class="control-label"
-                           for="temp_eta_cooldown_target_bed">{{ _("Cool-down target (bed)") }}</label>
+                    <label class="control-label" for="temp_eta_cooldown_target_bed">{{ _("Cool-down target (bed)") }}{{ help(_("Target temperature for the bed when using threshold mode.")) }}</label>
                     <div class="controls">
                         <input type="number"
                                class="input-small"
@@ -521,12 +451,10 @@
                                min="0"
                                max="200"
                                step="1">
-                        <p class="help-block">{{ _("Target temperature for the bed when using threshold mode.") }}</p>
                     </div>
                 </div>
                 <div class="control-group">
-                    <label class="control-label"
-                           for="temp_eta_cooldown_target_chamber">{{ _("Cool-down target (chamber)") }}</label>
+                    <label class="control-label" for="temp_eta_cooldown_target_chamber">{{ _("Cool-down target (chamber)") }}{{ help(_("Target temperature for the chamber when using threshold mode.")) }}</label>
                     <div class="controls">
                         <input type="number"
                                class="input-small"
@@ -535,12 +463,10 @@
                                min="0"
                                max="100"
                                step="1">
-                        <p class="help-block">{{ _("Target temperature for the chamber when using threshold mode.") }}</p>
                     </div>
                 </div>
                 <div class="control-group">
-                    <label class="control-label"
-                           for="temp_eta_cooldown_ambient_temp">{{ _("Ambient temperature (optional)") }}</label>
+                    <label class="control-label" for="temp_eta_cooldown_ambient_temp">{{ _("Ambient temperature (optional)") }}{{ help(_("If empty, the plugin estimates ambient temperature from recent cooldown data.")) }}</label>
                     <div class="controls">
                         <input type="number"
                                class="input-small"
@@ -550,12 +476,10 @@
                                max="80"
                                step="0.5"
                                data-allow-empty="true">
-                        <p class="help-block">{{ _("If empty, the plugin estimates ambient temperature from recent cooldown data.") }}</p>
                     </div>
                 </div>
                 <div class="control-group">
-                    <label class="control-label"
-                           for="temp_eta_cooldown_hysteresis_c">{{ _("Cool-down hysteresis (°C)") }}</label>
+                    <label class="control-label" for="temp_eta_cooldown_hysteresis_c">{{ _("Cool-down hysteresis (°C)") }}{{ help(_("Stop showing Cool-down ETA when within this temperature band of the cool-down target.")) }}</label>
                     <div class="controls">
                         <input type="number"
                                class="input-small"
@@ -564,15 +488,12 @@
                                min="0.1"
                                max="20"
                                step="0.1">
-                        <p class="help-block">
-                            {{ _("Stop showing Cool-down ETA when within this temperature band of the cool-down target.") }}
-                        </p>
                     </div>
                 </div>
                 <div class="control-group">
                     <label class="control-label"
                            for="temp_eta_cooldown_fit_window_seconds">
-                        {{ _("Cool-down fit window (seconds)") }}
+                        {{ _("Cool-down fit window (seconds)") }}{{ help(_("How many seconds of recent cooldown data to use for the ETA estimate.")) }}
                     </label>
                     <div class="controls">
                         <input type="number"
@@ -582,7 +503,6 @@
                                min="10"
                                max="1800"
                                step="10">
-                        <p class="help-block">{{ _("How many seconds of recent cooldown data to use for the ETA estimate.") }}</p>
                     </div>
                 </div>
             </div>
