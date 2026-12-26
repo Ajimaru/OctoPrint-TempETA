@@ -49,7 +49,7 @@
             </li>
             <li>
                 <a href="#temp_eta_settings_tab_help"
-                   data-toggle="tab">{{ _("Help") }}</a>
+                   data-toggle="tab">{{ _("Info") }}</a>
             </li>
         </ul>
         <div class="tab-content">
@@ -555,6 +555,21 @@
                 </div>
             </div>
             <div class="tab-pane" id="temp_eta_settings_tab_help">
+                <h5 class="temp_eta_section">{{ _("Documentation") }}</h5>
+                <ul>
+                    <li>
+                        <a href="https://github.com/Ajimaru/OctoPrint-TempETA/wiki/Configuration"
+                           target="_blank"
+                           rel="noopener noreferrer">{{ _("Configuration") }}</a>:
+                        {{ _("what each setting does") }}
+                    </li>
+                    <li>
+                        <a href="https://github.com/Ajimaru/OctoPrint-TempETA/wiki/User-Guide"
+                           target="_blank"
+                           rel="noopener noreferrer">{{ _("User Guide") }}</a>:
+                        {{ _("how to use the plugin") }}
+                    </li>
+                </ul>
                 <h5 class="temp_eta_section">{{ _("How it works") }}</h5>
                 <ul>
                     <li>{{ _("Monitors temperature changes in real-time") }}</li>
@@ -563,7 +578,7 @@
                     <li>{{ _("Displays countdown in MM:SS format") }}</li>
                 </ul>
                 <p>
-                    <small>{{ _("Adjust the algorithm, threshold, and update interval above to tune the ETA calculation for your printer.") }}</small>
+                    <small>{{ _("To tune the ETA calculation for your printer, adjust the algorithm and threshold on the Heating ETA tab and the update interval on the General tab.") }}</small>
                 </p>
                 <h5 class="temp_eta_section">{{ _("Notes") }}</h5>
                 <ul>
