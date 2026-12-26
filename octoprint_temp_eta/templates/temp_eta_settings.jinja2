@@ -1,3 +1,13 @@
+<h2 style="font-size: 26px">
+    <img src="{{ url_for('plugin.temp_eta.static', filename='img/temp_eta_header.svg') }}"
+         alt=""
+         style="width: auto;
+                height: 32px;
+                vertical-align: calc(0.36em - 16px)">
+    Temperature ETA
+    <small style="font-size: 12px">{{ _("Version") }}: {{ plugin_temp_eta_version }}</small>
+</h2>
+<hr>
 <form id="settings_plugin_temp_eta"
       class="form-horizontal temp-eta-settings">
     <div id="temp_eta_validation_messages"
@@ -10,7 +20,6 @@
          data-msg-fix="{{ _('Please fix the highlighted settings values before saving.') }}">
     </div>
     <fieldset>
-        <legend>{{ _("Temperature ETA Settings") }}</legend>
         <ul class="nav nav-tabs" id="temp_eta_settings_tabs">
             <li class="active">
                 <a href="#temp_eta_settings_tab_shared"

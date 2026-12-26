@@ -2146,6 +2146,14 @@ class TempETAPlugin(
         return None
 
     # TemplatePlugin mixin
+    def get_template_vars(self) -> dict[str, Any]:
+        """Expose the plugin version to the settings header.
+
+        Returns:
+            Template variables; OctoPrint prefixes them with ``plugin_<id>_``.
+        """
+        return {"version": self._plugin_version}
+
     def is_template_autoescaped(self) -> bool:  # pyright: ignore
         """Enable autoescaping for all plugin templates.
 
