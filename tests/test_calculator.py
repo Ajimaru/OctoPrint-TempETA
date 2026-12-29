@@ -2,6 +2,7 @@
 """Unit tests for the calculator module."""
 
 import math
+import random
 import time
 from collections import deque
 from unittest import TestCase
@@ -177,15 +178,35 @@ class TestCalculateExponentialETA(TestCase):
         self.assertGreater(result, 0.0)
 
     def test_constant_rate_heating(self):
-        """A 1 C/s ramp preserves the selected exponential ETA."""
+        """A 1 C/s ramp shows no slow-down, so none is predicted."""
         history = deque((float(i), 20.0 + i, 60.0) for i in range(30))
 
         result = calculator.calculate_exponential_eta(history, 60.0)
 
         self.assertIsNotNone(result)
-        # 11 C remain; the fitted slowdown predicts about 23.6 seconds,
-        # rather than falling back to the smoothed linear estimate of 12 s.
-        self.assertAlmostEqual(result, 23.59, delta=0.01)
+        # 11 C remain, the linear estimate smooths the last temperature.
+        self.assertAlmostEqual(result, 12.0, delta=0.01)
+
+    def test_whole_ramp_counts_down(self):
+        """No jump while a heater runs at full power for minutes.
+
+        The candidate asymptotes end 20 % above the target. Far below it none of them
+        describes a straight ramp, and the ETA jumped from 71 to 139 s with 69 s left.
+        """
+        noise = random.Random(1)
+        for rate, target in ((1.6, 215.0), (0.3, 60.0)):
+            history = deque()
+            errors = []
+            for i in range(int((target - 25.0) / rate)):
+                temp = 25.0 + rate * i + noise.uniform(-0.05, 0.05)
+                history.append((float(i), temp, target))
+                if i >= 30:
+                    result = calculator.calculate_exponential_eta(history, target)
+                    assert result is not None
+                    errors.append(abs(result - ((target - 25.0) / rate - i)))
+            with self.subTest(rate=rate, target=target):
+                self.assertLess(max(errors), 15.0)
+                self.assertLess(sum(errors) / len(errors), 4.0)
 
     def test_noisy_exponential_heating(self):
         """Temperature residuals preserve the ETA of a known heating curve."""
