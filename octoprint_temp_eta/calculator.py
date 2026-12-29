@@ -84,6 +84,15 @@ def _linear_regression(xs, ys):
     return slope, y_mean - slope * x_mean
 
 
+def _line_rss(xs, ys) -> float:
+    """Return the residual sum of squares of the straight line through xs/ys."""
+    line = _linear_regression(xs, ys)
+    if line is None:
+        return math.inf
+    slope, intercept = line
+    return sum((y - (slope * x + intercept)) ** 2 for x, y in zip(xs, ys))
+
+
 def _smoothed_last_temp(recent) -> float:
     """
     Current temperature as the median of the last few samples.
@@ -175,6 +184,9 @@ def _fit_asymptote(recent, target: float):
     turn inflates the ETA. Scan a few plausible margins above target and keep
     the fit whose reconstructed temperatures best match the original samples.
 
+    A heater at full power rises in a straight line. No margin describes that,
+    so a fit also has to match the samples better than a line does.
+
     Returns (asymptote, slope), or None when nothing fits.
     """
     t0 = recent[0][0]
@@ -208,6 +220,8 @@ def _fit_asymptote(recent, target: float):
             (temp - (asymptote - math.exp(slope * x + intercept))) ** 2
             for x, temp in zip(xs, retained_temps)
         )
+        if rss >= _line_rss(xs, retained_temps):
+            continue  # shows no slow-down
         if best is None or rss < best[0]:
             best = (rss, asymptote, slope)
 

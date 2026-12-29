@@ -96,10 +96,15 @@ closes in, which inflated the ETA — most visibly on heated beds.
    least squares (`_linear_regression`) and keeps the candidate with the
    lowest residual sum of squares between reconstructed temperatures and the
    retained original samples. The slope `b` maps to the time constant
-   `tau = -1/b`.
+   `tau = -1/b`. A candidate only counts if it matches the samples better than
+   a straight line does. A heater at full power rises in a straight line, and
+   the candidates end 20 % above the target, too close to describe that: they
+   would see a slow-down that is not there. On a steady 1.6 °C/s ramp to 215 °C
+   the estimate used to jump from 71 s to 139 s with 69 s left.
 5. Sanity-checks the fit — all of these fall back to the linear estimate:
    - fewer than 6 samples, or a time span under 5 s
-   - no candidate asymptote yields a converging fit (`b >= -1e-4`)
+   - no candidate asymptote yields a converging fit (`b >= -1e-4`) that beats
+     the straight line
    - implausible time constant (`tau > 2000 s`)
    - any `ValueError`/`ArithmeticError` from the math
 6. Computes the time for `(T_inf - T)` to decay from its current value to the
