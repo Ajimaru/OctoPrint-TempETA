@@ -23,7 +23,8 @@ const computed = (options) => {
 };
 const ko = {
     observable,
-    observableArray: (items) => observable(items || []),
+    observableArray: (items = []) =>
+        Object.assign(observable(items), {push: (item) => items.push(item)}),
     computed,
     pureComputed: computed,
     unwrap: (value) => (typeof value === "function" ? value() : value)
@@ -44,8 +45,12 @@ const build = (settings, browser = {}) => {
         document: browser.document || {},
         PNotify: browser.PNotify,
         setTimeout() {},
+        setInterval: browser.setInterval || (() => {}),
         OCTOPRINT_VIEWMODELS: []
     });
+    if (browser.now) {
+        context.Date = {now: browser.now};
+    }
     context.window = context;
     for (const name of ["temp_eta-mqtt.js", "temp_eta.js"]) {
         const file = path.join(STATIC, name);
@@ -262,4 +267,91 @@ test("a wrong heating threshold is kept for the check", () => {
             assert.equal(model.thresholdStartDisplay(), shown);
         }
     }
+});
+
+/**
+ * Build the view model with a clock. `update` sends what the server knows about the
+ * chamber, `wait` lets seconds pass, and `shown` is the countdown on the page.
+ */
+const buildWithClock = () => {
+    let now = 0;
+    const timers = [];
+    const nothing = {on() {}, toggle() {}, length: 0};
+    const {model} = build(
+        {enabled: observable(true)},
+        {
+            jQuery: () => nothing,
+            now: () => now,
+            setInterval: (handler, ms) => timers.push({handler, ms, due: ms})
+        }
+    );
+    model.onAfterBinding();
+    const update = (eta, actual, more = {}) =>
+        model.onDataUpdaterPluginMessage("temp_eta", {
+            type: "eta_update",
+            heater: "chamber",
+            eta,
+            eta_kind: "heating",
+            actual,
+            target: 55,
+            ...more
+        });
+    const wait = (seconds) => {
+        for (const end = now + seconds * 1000; now < end;) {
+            now += 100;
+            for (const timer of timers.filter((item) => item.due <= now)) {
+                timer.due += timer.ms;
+                timer.handler();
+            }
+        }
+    };
+    const shown = () => model.formatETA(model.heaterData.chamber.eta());
+    return {model, update, wait, shown};
+};
+
+test("the countdown runs on between two updates", () => {
+    const {update, wait, shown} = buildWithClock();
+    update(600, 45);
+    assert.equal(shown(), "10:00");
+    wait(1);
+    assert.equal(shown(), "9:59");
+    wait(29);
+    assert.equal(shown(), "9:30");
+    update(580, 46);
+    assert.equal(shown(), "9:40");
+    wait(1);
+    assert.equal(shown(), "9:39");
+});
+
+test("the countdown waits when no degree arrives", () => {
+    const {update, wait, shown} = buildWithClock();
+    update(600, 45);
+    wait(300);
+    // 600 s for 10 C are 60 s for the next one.
+    assert.equal(shown(), "9:00");
+});
+
+test("a fast heater counts down between updates, too", () => {
+    const {update, wait, shown} = buildWithClock();
+    update(40, 55, {target: 255});
+    wait(3);
+    assert.equal(shown(), "0:37");
+});
+
+test("the countdown uses the cool-down goal while cooling", () => {
+    const {update, wait, shown} = buildWithClock();
+    update(600, 60, {target: 0, eta_kind: "cooling", cooldown_target: 50});
+    wait(300);
+    assert.equal(shown(), "9:00");
+});
+
+test("only the server ends a countdown", () => {
+    const {model, update, wait, shown} = buildWithClock();
+    update(3, 49);
+    wait(10);
+    assert.equal(shown(), "0:01");
+    assert.equal(model.isETAVisible(model.heaterData.chamber.eta()), true);
+    update(null, 54, {eta_kind: null});
+    wait(10);
+    assert.equal(shown(), "--:--");
 });

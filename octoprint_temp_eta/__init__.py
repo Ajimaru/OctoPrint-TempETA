@@ -306,7 +306,7 @@ class TempETAPlugin(
         self._persist_state_lock = threading.Lock()
         self._last_persist_size_warning_time = 0.0
         self._persist_max_json_bytes = 256 * 1024
-        self._persist_max_age_seconds = 180.0
+        self._persist_max_age_seconds = calculator.MAX_FIT_WINDOW_S
         self._history_dirty = False
         # Monotonic counter bumped whenever new history data is recorded.
         # A persist captures this under the lock and only clears the dirty
@@ -1438,7 +1438,14 @@ class TempETAPlugin(
                 if heater_key not in self._temp_history:
                     self._temp_history[heater_key] = deque(maxlen=self._history_maxlen)
 
-                self._temp_history[heater_key].append((current_time, actual, target))
+                history = self._temp_history[heater_key]
+                # Switched on again: the previous heat-up and the pause since then say
+                # nothing about this one. Without a previous target the plugin has just
+                # started, and the samples restored from disk still count.
+                if prev_target is not None and prev_target <= 0:
+                    history.clear()
+
+                calculator.append_sample(history, (current_time, actual, target))
                 self._history_dirty = True
                 self._history_dirty_epoch += 1
                 recorded_count += 1

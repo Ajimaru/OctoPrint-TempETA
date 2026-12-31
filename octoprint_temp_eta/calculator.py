@@ -16,17 +16,34 @@ from collections import deque
 
 _LOG = logging.getLogger("octoprint_temp_eta")
 
-# Smallest assumed gap between the target and the heater's steady state, used
-# when scanning candidate asymptotes for the exponential fit.
-ASYMPTOTE_MIN_MARGIN_C = 1.0
+# How far a heating fit looks back. A nozzle gains 10 C in a second, a chamber 1 C in
+# 40 s, and some printers report whole degrees only: a fixed time span holds a clean
+# ramp for one of them and a single step, or nothing, for the other. The window
+# therefore grows until it spans this rise.
+LINEAR_FIT_RISE_C = 5.0
+CURVE_FIT_RISE_C = 20.0
+MAX_FIT_WINDOW_S = 900.0
 
-# Sanity bounds for an exponential estimate measured against the linear one.
-# The previous guard only rejected estimates above 5x linear, which was loose
-# enough that bad values simply pinned just under the limit instead of being
-# caught. Divergence beyond this ratio, once it also exceeds the absolute
-# slack, means the fit is not describing the observed heating.
-EXP_SANITY_MAX_RATIO = 2.0
-EXP_SANITY_SLACK_S = 20.0
+# One step of a sensor that reports whole degrees.
+SENSOR_STEP_C = 1.0
+
+# Differences between curves below this are noise, not a better match.
+SENSOR_NOISE_C = 0.1
+
+# No ETA before the heater gained two steps; a single one says little about its rate.
+MIN_RISE_C = 2.0
+
+# No ETA either once the temperature stands still, that is, gains no more than the
+# second value in the time the heater usually needs for the first.
+STALL_DEGREES_C = 5.0
+STALL_RISE_C = 0.2
+
+# A heater driven to a target would end up clearly above it, or it would hardly ever
+# arrive. Curves that level off closer to the target are left out.
+MIN_END_MARGIN_C = 4.0
+
+# Time constants tried for a heating curve: 10 s (nozzle) to 45 min (chamber).
+TIME_CONSTANTS_S = tuple(10.0 * 1.15**k for k in range(41))
 
 
 # ---------------------------------------------------------------------------
@@ -84,15 +101,6 @@ def _linear_regression(xs, ys):
     return slope, y_mean - slope * x_mean
 
 
-def _line_rss(xs, ys) -> float:
-    """Return the residual sum of squares of the straight line through xs/ys."""
-    line = _linear_regression(xs, ys)
-    if line is None:
-        return math.inf
-    slope, intercept = line
-    return sum((y - (slope * x + intercept)) ** 2 for x, y in zip(xs, ys))
-
-
 def _smoothed_last_temp(recent) -> float:
     """
     Current temperature as the median of the last few samples.
@@ -109,6 +117,132 @@ def _smoothed_last_temp(recent) -> float:
     return sorted(row[1] for row in recent[-3:])[1]
 
 
+def _without_strays(rows):
+    """
+    Replace every reading by the median of itself and its two neighbours.
+
+    A steady rise stays as it is, a single wrong reading vanishes. The last reading has
+    no neighbour to compare with and is kept.
+    """
+    temps = [row[1] for row in rows]
+    temps[1:-1] = [sorted(temps[i - 1 : i + 2])[1] for i in range(1, len(temps) - 1)]
+    return [(row[0], temp, row[2]) for row, temp in zip(rows, temps)]
+
+
+def _heating_rows(history, window_seconds: float, min_rise_c: float):
+    """
+    Return the samples of the current rise that a heating fit is based on.
+
+    The last *window_seconds* always count. Before them the window reaches back until
+    it spans *min_rise_c* degrees, at most MAX_FIT_WINDOW_S. It ends at a target change
+    and at an earlier heat-up, which shows in readings above those that followed. The
+    time before the temperature starts to rise is cut off.
+    """
+    last_ts = _find_last_ts(history)
+    if last_ts is None:
+        return []
+    longest = max(window_seconds, MAX_FIT_WINDOW_S)
+    recent = _without_strays(_dedupe_by_ts(_filter_recent(history, last_ts - longest)))
+
+    rows = []
+    lowest = math.inf
+    for row in reversed(recent):
+        if last_ts - row[0] >= window_seconds and (
+            row[2] != recent[-1][2] or recent[-1][1] - lowest >= min_rise_c
+        ):
+            break
+        if row[1] > lowest + SENSOR_STEP_C:
+            break  # an earlier heat-up
+        lowest = min(lowest, row[1])
+        rows.append(row)
+    rows.reverse()
+
+    start = max(
+        index for index, row in enumerate(rows) if row[1] <= lowest + SENSOR_STEP_C / 2
+    )
+    return rows[start:]
+
+
+def _near_reading(fitted: float, rows) -> float:
+    """
+    Current temperature: the fitted one, at most one sensor step off the reading.
+
+    The reading of a whole-degree sensor jumps, the fit does not. The limit is for
+    heaters whose rate changes faster than a fit over the window can follow.
+    """
+    reading = _smoothed_last_temp(rows)
+    return min(max(fitted, reading - SENSOR_STEP_C), reading + SENSOR_STEP_C)
+
+
+def _heating_line(rows, window_seconds: float):
+    """
+    Fit a straight line to *rows*.
+
+    Returns (rate, current temperature, mean squared error), or None when the heater
+    is not heating or has stopped gaining temperature.
+    """
+    if len(rows) < 2 or rows[-1][1] - rows[0][1] < MIN_RISE_C:
+        return None
+    last_ts, last_temp = rows[-1][:2]
+    xs = [row[0] - last_ts for row in rows]
+    ys = [row[1] for row in rows]
+    fit = _linear_regression(xs, ys)
+    if fit is None or fit[0] <= 0:
+        return None
+    rate, now = fit
+
+    still = max(window_seconds, STALL_DEGREES_C / rate)
+    before = [row[1] for row in rows if last_ts - row[0] >= still]
+    if before and last_temp - before[-1] <= STALL_RISE_C:
+        return None
+
+    error = sum((y - rate * x - now) ** 2 for x, y in zip(xs, ys)) / len(rows)
+    return rate, _near_reading(now, rows), error
+
+
+def _heating_curves(rows, target: float):
+    """
+    Fit T(t) = end - (end - start) * e^(-t/tau) to *rows* for every time constant.
+
+    For a given tau the curve is a straight line over e^(-t/tau), so least squares
+    gives its end value directly, measured in degrees.
+
+    Returns [(mean squared error, seconds to *target*), ...] for the curves that reach
+    the target.
+    """
+    xs = [row[0] - rows[0][0] for row in rows]
+    ys = [row[1] for row in rows]
+    curves = []
+    for tau in TIME_CONSTANTS_S:
+        decay = [math.exp(-x / tau) for x in xs]
+        fit = _linear_regression(decay, ys)
+        if fit is None:
+            continue
+        slope, end = fit
+        now = _near_reading(end + slope * decay[-1], rows)
+        if slope >= 0 or end < target + MIN_END_MARGIN_C or now >= target:
+            continue
+        error = sum((y - slope * d - end) ** 2 for d, y in zip(decay, ys)) / len(rows)
+        curves.append((error, tau * math.log((end - now) / (end - target))))
+    return curves
+
+
+def _blend(candidates, samples: int) -> float:
+    """
+    Average the ETAs of *candidates*, each weighted by its likelihood.
+
+    Until a heater slows down visibly, many curves match its samples about equally well
+    and still arrive minutes apart. Picking the best match lets noise decide, and the
+    ETA flips; the average moves gradually. It is taken over the logarithms, as the
+    candidates differ by factors.
+    """
+    noise = SENSOR_NOISE_C**2
+    best = min(error for error, _ in candidates) + noise
+    weights = [((error + noise) / best) ** (-samples / 2) for error, _ in candidates]
+    logs = [math.log(max(eta, 0.1)) for _, eta in candidates]
+    return math.exp(sum(w * v for w, v in zip(weights, logs)) / sum(weights))
+
+
 def _validate_scalar(value: float) -> bool:
     return math.isfinite(value)
 
@@ -122,19 +256,40 @@ def _validate_window(window_seconds: float) -> bool:
 # ---------------------------------------------------------------------------
 
 
+def append_sample(history: deque, sample: tuple) -> None:
+    """
+    Append *sample*, thinning out the older half of a full *history*.
+
+    A full deque would drop its oldest sample. Sampled every second, 60 of them cover
+    one minute, in which a chamber gains a degree or two. Dropping every second sample
+    of the older half instead keeps the whole heat-up, with the recent end untouched.
+
+    Args:
+        history: Deque with a maximum length, changed in place
+        sample: (timestamp, actual_temp, target_temp) tuple
+    """
+    if len(history) == history.maxlen:
+        rows = list(history)
+        half = len(rows) // 2
+        history.clear()
+        history.extend(rows[:half:2] + rows[half:])
+    history.append(sample)
+
+
 def calculate_linear_eta(
     history: deque, target: float, window_seconds: float = 10.0
 ) -> float | None:
     """
     Calculate ETA assuming constant heating rate.
 
-    Estimates the heating rate by least-squares regression over all samples
-    within the recent time window and extrapolates linearly to the target.
+    Estimates the heating rate by least-squares regression over the samples of the
+    current rise and extrapolates linearly to the target.
 
     Args:
         history: Deque of (timestamp, actual_temp, target_temp) tuples
         target: Target temperature in degrees
-        window_seconds: Time window for rate calculation (default: 10s)
+        window_seconds: Shortest time window for the rate (default: 10s); it grows
+            until it spans LINEAR_FIT_RISE_C
 
     Returns:
         Estimated seconds to target, or None if insufficient data
@@ -142,200 +297,59 @@ def calculate_linear_eta(
     """
     if not _validate_scalar(target) or not _validate_window(window_seconds):
         return None
-    if not history or len(history) < 2:
+
+    rows = _heating_rows(history, window_seconds, LINEAR_FIT_RISE_C)
+    line = _heating_line(rows, window_seconds)
+    if line is None:
         return None
 
-    last_ts = _find_last_ts(history)
-    if last_ts is None:
+    rate, now, _error = line
+    if now >= target:
         return None
-
-    recent = _filter_recent(history, last_ts - window_seconds)
-    if len(recent) < 2:
-        return None
-
-    t0 = recent[0][0]
-    temp_now = _smoothed_last_temp(recent)
-
-    # Least-squares slope over the whole window rather than just the first and
-    # last sample: a single noisy reading (or a PID overshoot dip) would
-    # otherwise swing the rate and make the countdown jump between updates.
-    fit = _linear_regression([row[0] - t0 for row in recent], [row[1] for row in recent])
-    if fit is None:
-        return None
-
-    rate = fit[0]
-    if rate <= 0:
-        return None
-
-    remaining = target - temp_now
-    if remaining <= 0:
-        return None
-
-    return max(0.0, remaining / rate)
-
-
-def _fit_asymptote(recent, target: float):
-    """
-    Estimate the heater's steady-state temperature from *recent* samples.
-
-    A heater driven to *target* does not asymptote at *target*: the controller
-    overshoots, so the true asymptote sits above it. Fitting log(target - temp)
-    therefore inflates tau as the temperature closes in on the target, which in
-    turn inflates the ETA. Scan a few plausible margins above target and keep
-    the fit whose reconstructed temperatures best match the original samples.
-
-    A heater at full power rises in a straight line. No margin describes that,
-    so a fit also has to match the samples better than a line does.
-
-    Returns (asymptote, slope), or None when nothing fits.
-    """
-    t0 = recent[0][0]
-    xs_all = [row[0] - t0 for row in recent]
-    temps = [row[1] for row in recent]
-
-    best = None
-    for margin_frac in (0.0, 0.02, 0.05, 0.10, 0.20):
-        asymptote = target + max(ASYMPTOTE_MIN_MARGIN_C, target * margin_frac)
-        xs = []
-        ys = []
-        retained_temps = []
-        for x, temp in zip(xs_all, temps):
-            delta = asymptote - temp
-            if delta <= 0 or x < 0:
-                continue
-            xs.append(x)
-            ys.append(math.log(delta))
-            retained_temps.append(temp)
-        if len(xs) < 6:
-            continue
-        result = _linear_regression(xs, ys)
-        if result is None:
-            continue
-        slope, intercept = result
-        if slope >= -1e-4:
-            continue
-        # Compare errors in temperature space: log-space errors shrink as the
-        # candidate asymptote increases, biasing selection toward larger margins.
-        rss = sum(
-            (temp - (asymptote - math.exp(slope * x + intercept))) ** 2
-            for x, temp in zip(xs, retained_temps)
-        )
-        if rss >= _line_rss(xs, retained_temps):
-            continue  # shows no slow-down
-        if best is None or rss < best[0]:
-            best = (rss, asymptote, slope)
-
-    if best is None:
-        return None
-    return best[1], best[2]
-
-
-def _exponential_fit(recent, target: float):
-    """
-    Fit an exponential heating model to *recent* samples.
-
-    Returns estimated eta in seconds, or None to signal fallback to linear.
-    May propagate exceptions from math.log (e.g. ValueError) to the caller.
-    """
-    xs_span = recent[-1][0] - recent[0][0]
-    if len(recent) < 6 or xs_span < 5:
-        return None  # not enough span → fallback
-
-    if (recent[-1][1] - recent[0][1]) <= 0.2:
-        return None  # not heating → fallback
-
-    fit = _fit_asymptote(recent, target)
-    if fit is None:
-        return None  # no plausible asymptote → fallback
-
-    asymptote, slope = fit
-
-    tau = -1.0 / slope
-    if tau > 2000:
-        return None  # implausibly slow time constant → fallback
-
-    temp_now = recent[-1][1]
-    remaining_now = asymptote - temp_now
-    remaining_at_target = asymptote - target
-    if remaining_now <= 0 or remaining_at_target <= 0:
-        return None
-
-    # Time for (asymptote - T) to decay from its current value to the value it
-    # holds when T reaches the target. Referencing the target this way means the
-    # ETA no longer depends on closing to within epsilon of the asymptote.
-    # ValueError propagates to calculate_exponential_eta for fallback handling
-    eta = tau * math.log(remaining_now / remaining_at_target)
-    return max(0.0, eta)
+    return (target - now) / rate
 
 
 def calculate_exponential_eta(
-    history: deque, target: float, window_seconds: float = 30.0
+    history: deque, target: float, window_seconds: float = 10.0
 ) -> float | None:
     """
     Calculate ETA accounting for thermal asymptotic behavior.
 
-    Uses exponential model: T(t) = T_final - (T_final - T_0) * e^(-t/tau)
-    Falls back to linear estimation when insufficient data or poor fit.
+    Uses exponential model: T(t) = T_end - (T_end - T_0) * e^(-t/tau)
+    Averages over all curves that match the samples, a straight line among them. With
+    few samples only the line is left.
 
     Args:
         history: Deque of (timestamp, actual_temp, target_temp) tuples
         target: Target temperature in degrees
-        window_seconds: Time window for exponential fit (default: 30s)
+        window_seconds: Shortest time window for the fit (default: 10s); it grows
+            until it spans CURVE_FIT_RISE_C
 
     Returns:
         Estimated seconds to target, or None if insufficient data
+        or the heater is not heating within the window
     """
     if not _validate_scalar(target) or not _validate_window(window_seconds):
         return None
-    if not history or len(history) < 3:
+
+    rows = _heating_rows(history, window_seconds, CURVE_FIT_RISE_C)
+    line = _heating_line(rows, window_seconds)
+    if line is None:
         return None
 
-    last_ts = _find_last_ts(history)
-    if last_ts is None:
+    remaining = target - rows[-1][1]
+    if remaining <= 0:
         return None
-
-    recent = _dedupe_by_ts(_filter_recent(history, last_ts - window_seconds))
-    if len(recent) < 6:
-        return calculate_linear_eta(history, target)
-
-    temp_now = recent[-1][1]
-    remaining_now = target - temp_now
-    if remaining_now <= 0:
-        return None
-
-    # Guard: window must show meaningful heating; otherwise no ETA is possible.
-    if (recent[-1][1] - recent[0][1]) <= 0.2:
-        return None
-
-    epsilon_c = 0.5
-    if remaining_now <= epsilon_c:
+    if remaining <= 0.5:
         return 0.0
 
-    try:
-        eta = _exponential_fit(recent, target)
-    except (ValueError, ArithmeticError) as exc:
-        _LOG.debug("Exponential ETA math error: %s", exc)
-        return calculate_linear_eta(history, target)
-
-    if eta is None:
-        return calculate_linear_eta(history, target)
-
-    linear_eta = calculate_linear_eta(history, target)
-    # Absolute slack keeps short ETAs (where a few seconds is a large
-    # ratio) from being rejected for no reason; the ratio catches the
-    # sustained over-estimates that a ratio-only guard let through.
-    if (
-        linear_eta is not None
-        and abs(eta - linear_eta) > EXP_SANITY_SLACK_S
-        and (
-            eta > linear_eta * EXP_SANITY_MAX_RATIO
-            or eta * EXP_SANITY_MAX_RATIO < linear_eta
-        )
-    ):
-        _LOG.debug("Exponential ETA %.1fs rejected against linear %.1fs", eta, linear_eta)
-        return linear_eta
-
-    return eta
+    rate, now, error = line
+    candidates = [(error, (target - now) / rate)] if now < target else []
+    if len(rows) >= 6:
+        candidates += _heating_curves(rows, target)
+    if not candidates:
+        return None
+    return _blend(candidates, len(rows))
 
 
 def calculate_cooldown_linear_eta(

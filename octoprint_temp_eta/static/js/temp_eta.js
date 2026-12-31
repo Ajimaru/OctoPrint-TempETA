@@ -2228,6 +2228,7 @@ $(() => {
                     : null;
 
                 // Update heater data (avoid redundant KO notifications).
+                heaterObj._etaUpdate = {eta: eta, at: Date.now()};
                 if (prevEta !== eta) {
                     heaterObj.eta(eta);
                 }
@@ -2449,6 +2450,29 @@ $(() => {
          * @returns {boolean} true if ETA should be shown to the user
          */
         self.isETAVisible = (eta) => eta !== null && eta !== undefined && eta >= 1;
+
+        /**
+         * Let the countdowns run on between two updates from the server.
+         *
+         * Some printers only report a temperature that changed, so a chamber may go
+         * without an update for half a minute. When none came for the time one degree
+         * should take, and at least 5 s, the countdown waits for the next one. It never
+         * ends by itself.
+         */
+        self._tickCountdowns = () => {
+            self.heaters().forEach((heater) => {
+                var update = heater._etaUpdate;
+                if (!self.isETAVisible(update.eta)) {
+                    return;
+                }
+                var degrees = Math.abs(
+                    self._effectiveDisplayTargetC(heater) - parseFloat(heater.actual())
+                );
+                var longest = Math.max(5, update.eta / Math.max(1, degrees));
+                var passed = Math.min(longest, (Date.now() - update.at) / 1000);
+                heater.eta(Math.max(1, update.eta - passed));
+            });
+        };
 
         /**
          * CSS class of a countdown: colour band by remaining time, or the state colour.
@@ -2799,11 +2823,15 @@ $(() => {
             }, 150);
         };
 
-        /** OctoPrint callback: set up visibility, subscriptions and graph re-rendering. */
+        /**
+         * OctoPrint callback: set up visibility, subscriptions, the countdown and graph
+         * re-rendering.
+         */
         self.onAfterBinding = () => {
             self._setupVisibilitySubscriptions();
             self._setupExtendedSettingsSubscriptions();
             self._ensureSidebarBound();
+            window.setInterval(self._tickCountdowns, 1000);
 
             // Re-render the charts when the history sub-tab is shown: Flot needs
             // the container laid out (non-zero size) before it can draw. Events
