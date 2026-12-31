@@ -13,6 +13,7 @@ import json
 import pathlib
 from collections import deque
 from pathlib import Path
+from types import SimpleNamespace
 from typing import Any, cast
 
 import pytest
@@ -2549,6 +2550,41 @@ def test_cooldown_countdown_ends_when_the_heater_is_switched_on(
     )
 
     assert _cooldown_etas(plugin_any, monkeypatch, "threshold", [700.0]) == [700.0]
+
+
+@pytest.mark.parametrize(
+    ("actual", "target", "phase"),
+    [
+        (208.0, 0.0, "cooling"),
+        (45.0, 0.0, None),  # below its goal of 50
+        (40.0, 210.0, "heating"),
+        (209.9, 210.0, None),
+        (230.0, 210.0, None),
+    ],
+)
+def test_broadcast_tells_mqtt_the_phase_without_an_eta(
+    temp_eta_plugin: Any, actual: float, target: float, phase: str | None
+) -> None:
+    """The state sensor must not wait for the first ETA."""
+    plugin_any = cast(Any, temp_eta_plugin)
+    settings = _get_attr(plugin_any, _member("settings"))
+    settings.set(["enable_cooldown_eta"], True)
+    settings.set(["cooldown_mode"], "threshold")
+    settings.set(["cooldown_target_tool0"], 50.0)
+    published: list[dict[str, Any]] = []
+    publisher = SimpleNamespace(publish_eta_update=lambda **kw: published.append(kw))
+    _set_attr(plugin_any, _member("mqtt_publisher"), publisher)
+
+    _call_attr(
+        plugin_any,
+        _member("calculate_and_broadcast_eta"),
+        {"tool0": {"actual": actual, "target": target}},
+    )
+
+    assert [(p["eta"], p["phase"]) for p in published] == [(None, phase)]
+    # The browser only gets what it shows.
+    message = _get_attr(plugin_any, _member("plugin_manager")).messages[-1]["payload"]
+    assert "phase" not in message
 
 
 def test_calculate_and_broadcast_eta_cooldown_threshold_under_one_second_logs_insufficient_fit(  # noqa: E501

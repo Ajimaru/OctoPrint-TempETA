@@ -303,6 +303,7 @@ class MqttPublisher:
         target: float | None,
         actual: float | None,
         cooldown_target: float | None = None,
+        phase: str | None = None,
     ) -> None:
         """Publish ETA update for a heater.
 
@@ -313,6 +314,8 @@ class MqttPublisher:
             target: Target temperature
             actual: Actual temperature
             cooldown_target: Cooldown target temperature (if applicable)
+            phase: "heating" or "cooling" while the heater is on its way, also as long as
+                there is no ETA yet, or None
         """
         with self._lock:
             if not self._enabled or not self._core.available:
@@ -344,8 +347,15 @@ class MqttPublisher:
                     current_state = "cooled_down"
 
             last_state = self._last_heater_state.get(heater)
-            target_unchanged = target == self._last_heater_target.get(heater)
+            last_target = self._last_heater_target.get(heater)
+            target_unchanged = target == last_target
             self._last_heater_target[heater] = target
+
+            # Just switched on, switched off or sent to another target: the first
+            # ETA takes a moment, for a chamber about a minute. Only then - a heater
+            # that has been off all along is not cooling, however warm the room is.
+            if current_state is None and last_target is not None and not target_unchanged:
+                current_state = phase
 
             # No state could be derived from this sample - e.g. the last few
             # degrees before the target, where no ETA is shown any more, or a

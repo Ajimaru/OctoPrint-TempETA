@@ -39,6 +39,9 @@ instance name** off.
 | `{active_topic}/{heater}/state_change` | Only on transitions: heating, cooling, at target, cooled down. |
 | `{active_topic}/status`               | `online` while OctoPrint runs, `offline` after it stopped (always retained). |
 
+The state follows a new target at once, also while there is no ETA yet: a chamber takes
+about a minute to get its first one.
+
 ETA update:
 
 ```json

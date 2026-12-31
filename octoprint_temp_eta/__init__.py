@@ -1608,6 +1608,7 @@ class TempETAPlugin(
         cooldown_hyst_c = self._cooldown_hysteresis_c()
 
         payloads = []
+        phases = []
         with self._lock:
             for heater, heater_data in data.items():
                 if not isinstance(heater_data, Mapping):
@@ -1633,6 +1634,8 @@ class TempETAPlugin(
                 except _EXPECTED_ERRORS:
                     actual = 0.0
 
+                # Which way the heater is going, also while there is no ETA for it.
+                phase = None
                 if target > 0:
                     self._cooldown_countdowns.pop(heater, None)
 
@@ -1671,6 +1674,7 @@ class TempETAPlugin(
                                 )
 
                         if should_compute and cooldown_target is not None:
+                            phase = "cooling"
                             cooldown_eta = self._calculate_cooldown_eta_seconds(
                                 heater_name=heater,
                                 actual_c=actual,
@@ -1724,6 +1728,7 @@ class TempETAPlugin(
                     eta_kind = None
                     cooldown_target = None
                 elif heating_enabled and self._is_counting_down(heater, actual, target):
+                    phase = "heating"
                     if algorithm == "exponential":
                         estimate = self._calculate_exponential_eta(heater, target)
                     else:
@@ -1767,13 +1772,14 @@ class TempETAPlugin(
                         "cooldown_mode": cooldown_mode if cooldown_enabled else None,
                     }
                 )
+                phases.append(phase)
 
         # Snapshot the MQTT publisher reference once so the null-check and
         # use cannot race a concurrent reassignment.
         mqtt_publisher = self._mqtt_publisher
 
         # Always send updates so the frontend can clear stale values.
-        for payload in payloads:
+        for payload, phase in zip(payloads, phases):
             self._plugin_manager.send_plugin_message(self._identifier, payload)
 
             # Publish to MQTT if enabled
@@ -1786,6 +1792,7 @@ class TempETAPlugin(
                         target=payload.get("target"),
                         actual=payload.get("actual"),
                         cooldown_target=payload.get("cooldown_target"),
+                        phase=phase,
                     )
                 except (ConnectionError, OSError) as e:
                     self._logger.error("MQTT publish failed (connection): %s", str(e))
