@@ -157,10 +157,10 @@ printer state works too):
   separate **cooldown history**. On the heating→off transition that history
   is cleared first, so the cooling fit never sees pre-heat samples. While
   off, the plugin also learns a per-heater ambient baseline (lowest observed
-  temperature) for ambient-mode cooldown.
+  temperature), the room temperature the cooldown estimators work with.
 
-Both histories are bounded deques (`history_size` samples). The heating history gets thinner
-when it is full (`calculator.append_sample`), so it reaches back further.
+Both histories are bounded deques (`history_size` samples). They get thinner when they are
+full (`calculator.append_sample`), so they reach back further.
 
 #### 3. Update gate
 
@@ -175,7 +175,8 @@ heater (see [Algorithms](Algorithms.md) for the math):
 - heating: `calculate_linear_eta` or `calculate_exponential_eta` per the
   `algorithm` setting, only while the countdown of the heater is running; its `Countdown`
   object evens the estimates out
-- cooling: threshold or ambient mode via the cooldown estimators
+- cooling: `calculate_cooldown_convection_eta` in threshold mode, evened out by a `Countdown`
+  as well, or `calculate_cooldown_exponential_eta` in ambient mode
 - ETAs under 1 s are suppressed
 
 Payloads are built under the lock but **sent outside it** to keep the

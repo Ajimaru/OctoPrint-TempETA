@@ -38,6 +38,12 @@ HOLD_BAND_C = 0.2
 # A target that moves by less than this is still the same one.
 TARGET_CHANGE_C = 0.5
 
+# Room temperature as long as the plugin has not seen a lower one.
+ASSUMED_ROOM_C = 25.0
+
+# Readings below this are no room temperature: some printers report 0 while connecting.
+COLDEST_ROOM_C = 10.0
+
 # Version lives in pyproject.toml; read it back from the package metadata.
 try:
     VERSION = _pkg_version("octoprint-temp-eta")
@@ -355,8 +361,9 @@ class TempETAPlugin(
         # heating -> off (cooldown start).
         self._last_target_by_heater: dict[str, float] = {}
 
-        # Heaters whose countdown is running.
+        # Heaters whose countdown is running, on the way up and on the way down.
         self._countdowns: dict[str, Countdown] = {}
+        self._cooldown_countdowns: dict[str, Countdown] = {}
 
         # When enabled, suppress ETA updates while a print job is active.
         # This keeps the UI focused on the pre-print heat-up phase.
@@ -1397,10 +1404,11 @@ class TempETAPlugin(
                             )
 
                         # If we just transitioned from heating to OFF, start a fresh
-                        # cooldown history so our linear cooldown fit doesn't include
+                        # cooldown history so our cooldown fit doesn't include
                         # old OFF samples from before the heat-up phase.
                         if prev_target is not None and prev_target > 0:
                             self._cooldown_history[heater_key].clear()
+                            self._cooldown_countdowns.pop(heater_key, None)
                             self._debug_log_throttled(
                                 current_time,
                                 10.0,
@@ -1411,7 +1419,9 @@ class TempETAPlugin(
                                 float(actual),
                             )
 
-                        self._cooldown_history[heater_key].append((current_time, actual))
+                        calculator.append_sample(
+                            self._cooldown_history[heater_key], (current_time, actual)
+                        )
                         recorded_cooldown_count += 1
 
                         # Track a baseline ambient temp while OFF.
@@ -1532,6 +1542,7 @@ class TempETAPlugin(
                 for h in heaters:
                     self._temp_history[h].clear()
                 self._countdowns.clear()
+                self._cooldown_countdowns.clear()
 
                 for h in list(self._cooldown_history.keys()):
                     self._cooldown_history[h].clear()
@@ -1597,6 +1608,7 @@ class TempETAPlugin(
         cooldown_hyst_c = self._cooldown_hysteresis_c()
 
         payloads = []
+        phases = []
         with self._lock:
             for heater, heater_data in data.items():
                 if not isinstance(heater_data, Mapping):
@@ -1621,6 +1633,11 @@ class TempETAPlugin(
                     actual = float(actual_raw or 0)
                 except _EXPECTED_ERRORS:
                     actual = 0.0
+
+                # Which way the heater is going, also while there is no ETA for it.
+                phase = None
+                if target > 0:
+                    self._cooldown_countdowns.pop(heater, None)
 
                 if target <= 0:
                     eta = None
@@ -1657,6 +1674,7 @@ class TempETAPlugin(
                                 )
 
                         if should_compute and cooldown_target is not None:
+                            phase = "cooling"
                             cooldown_eta = self._calculate_cooldown_eta_seconds(
                                 heater_name=heater,
                                 actual_c=actual,
@@ -1664,6 +1682,10 @@ class TempETAPlugin(
                                 mode=cooldown_mode,
                                 hysteresis_c=cooldown_hyst_c,
                             )
+                            if cooldown_mode != "ambient":
+                                cooldown_eta = self._count_down_cooling(
+                                    heater, cooldown_target, cooldown_eta
+                                )
                             if cooldown_eta is not None and cooldown_eta < 1:
                                 cooldown_eta = None
 
@@ -1706,6 +1728,7 @@ class TempETAPlugin(
                     eta_kind = None
                     cooldown_target = None
                 elif heating_enabled and self._is_counting_down(heater, actual, target):
+                    phase = "heating"
                     if algorithm == "exponential":
                         estimate = self._calculate_exponential_eta(heater, target)
                     else:
@@ -1749,13 +1772,14 @@ class TempETAPlugin(
                         "cooldown_mode": cooldown_mode if cooldown_enabled else None,
                     }
                 )
+                phases.append(phase)
 
         # Snapshot the MQTT publisher reference once so the null-check and
         # use cannot race a concurrent reassignment.
         mqtt_publisher = self._mqtt_publisher
 
         # Always send updates so the frontend can clear stale values.
-        for payload in payloads:
+        for payload, phase in zip(payloads, phases):
             self._plugin_manager.send_plugin_message(self._identifier, payload)
 
             # Publish to MQTT if enabled
@@ -1768,6 +1792,7 @@ class TempETAPlugin(
                         target=payload.get("target"),
                         actual=payload.get("actual"),
                         cooldown_target=payload.get("cooldown_target"),
+                        phase=phase,
                     )
                 except (ConnectionError, OSError) as e:
                     self._logger.error("MQTT publish failed (connection): %s", str(e))
@@ -1941,70 +1966,46 @@ class TempETAPlugin(
                 heater_name=heater_name, ambient_c=amb, goal_c=goal
             )
 
-        return self._calculate_cooldown_linear_eta(
-            heater_name=heater_name,
-            goal_c=display_target_c,
-        )
-
-    def _calculate_cooldown_linear_eta(
-        self, heater_name: str, goal_c: float
-    ) -> float | None:
-        """Linear cooldown ETA from recent slope."""
         hist = self._cooldown_history.get(heater_name)
         if not hist:
             return None
-
-        now = time.time()
-        window = self._cooldown_fit_window_seconds()
-        cutoff = now - window
-        recent = deque(
-            (
-                (ts, temp)
-                for ts, temp in hist
-                if math.isfinite(ts) and math.isfinite(temp) and ts > cutoff
-            ),
-            maxlen=hist.maxlen,
+        return calculator.calculate_cooldown_convection_eta(
+            hist,
+            self._cooldown_room_c(heater_name),
+            display_target_c,
+            self._cooldown_fit_window_seconds(),
         )
 
-        if len(recent) < 2:
-            self._debug_log_throttled(
-                now,
-                15.0,
-                "Cooldown linear fit: not enough recent samples heater=%s "
-                "window=%.0fs hist=%d",
-                str(heater_name),
-                float(window),
-                len(hist),
-            )
-            return None
+    def _cooldown_room_c(self, heater_name: str) -> float:
+        """Return the room temperature a heater cools down to in threshold mode.
 
-        result = calculator.calculate_cooldown_linear_eta(recent, goal_c, window)
+        The lowest reading with the heater off is above it as long as the heater was hot
+        all along, so an ordinary room is assumed until the plugin has seen a lower one.
+        """
+        learned = self._cooldown_ambient_baseline.get(heater_name)
+        if learned is None:
+            return ASSUMED_ROOM_C
+        return max(COLDEST_ROOM_C, min(learned, ASSUMED_ROOM_C))
 
-        # Debug log when slope is not negative (calculator returns None)
-        if result is None:
-            t0, temp0 = recent[0]
-            t1, temp1 = recent[-1]
-            dt = t1 - t0
-            dtemp = temp1 - temp0
-            if dt > 0:
-                slope = dtemp / dt
-                if slope >= -1e-3:
-                    self._debug_log_throttled(
-                        now,
-                        15.0,
-                        "Cooldown linear fit: slope not negative "
-                        "heater=%s slope=%.6f dt=%.2f dT=%.2f "
-                        "t0=%.1f t1=%.1f goal=%.1f",
-                        str(heater_name),
-                        float(slope),
-                        float(dt),
-                        float(dtemp),
-                        float(temp0),
-                        float(temp1),
-                        float(goal_c),
-                    )
+    def _count_down_cooling(
+        self, heater: str, goal_c: float, estimate: float | None
+    ) -> float | None:
+        """Even out the ETAs of a cool-down, as for a heat-up.
 
-        return result
+        Call it with ``self._lock`` held.
+
+        Args:
+            heater (str): Heater name (bed, tool0, chamber)
+            goal_c (float): Temperature the countdown runs to
+            estimate (float | None): Newly calculated seconds, None if there are none
+
+        Returns:
+            float | None: Seconds to show, or None while there is nothing to go by
+        """
+        running = self._cooldown_countdowns.get(heater)
+        if running is None or running.target != goal_c:
+            running = self._cooldown_countdowns[heater] = Countdown(goal_c)
+        return running.update(time.time(), estimate)
 
     def _calculate_cooldown_exponential_eta(
         self, heater_name: str, ambient_c: float, goal_c: float

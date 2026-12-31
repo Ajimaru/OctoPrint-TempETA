@@ -322,6 +322,96 @@ class TestCalculateCooldownLinearETA(TestCase):
         self.assertIsNone(result)
 
 
+# A nozzle after a print: (seconds since switching off, temperature), 2026-12-05.
+NOZZLE_COOLDOWN = (
+    [(0, 213.1), (8, 191.1), (16, 177.8), (26, 166.0), (34, 158.2), (44, 149.2)]
+    + [(52, 142.7), (62, 134.9), (70, 129.1), (78, 123.6), (88, 117.2), (98, 111.3)]
+    + [(106, 106.9), (114, 102.9), (124, 98.0), (134, 93.6), (142, 90.3), (152, 86.4)]
+    + [(160, 83.4), (168, 80.6), (178, 77.3), (188, 74.3), (196, 71.9), (204, 70.0)]
+    + [(214, 67.6), (224, 65.4), (234, 63.3), (242, 61.6), (250, 60.0), (260, 58.0)]
+    + [(270, 56.4), (280, 55.0), (290, 53.5), (298, 52.5), (302, 51.9)]
+)
+
+
+def _bed_cooldown(seconds, room=20.0):
+    """A bed switched off at 95 C, as a sensor for whole degrees reports it."""
+    n = calculator.COOLDOWN_EXPONENT
+    start = (95.0 - room) ** (1 - n)
+    # Such that 50 C are reached after half an hour.
+    rate = ((50.0 - room) ** (1 - n) - start) / 1800.0
+    return deque(
+        (float(t), float(round(room + (start + rate * t) ** (1 / (1 - n)))))
+        for t in range(0, seconds + 1, 5)
+    )
+
+
+class TestCalculateCooldownConvectionETA(TestCase):
+    """Test cases for calculate_cooldown_convection_eta function."""
+
+    def _eta(self, history, goal=50.0, room=20.0, window=120.0):
+        return calculator.calculate_cooldown_convection_eta(
+            deque(history), room, goal, window
+        )
+
+    def test_real_nozzle(self):
+        """The first ETA is close already; a straight line showed a fifth of the time."""
+        for count, allowed in ((6, 0.25), (9, 0.15), (15, 0.1), (22, 0.1), (28, 0.1)):
+            history = NOZZLE_COOLDOWN[:count]
+            left = 302 - history[-1][0]
+            eta = self._eta(history, goal=51.9)
+            self.assertAlmostEqual(eta, left, delta=max(5, allowed * left))
+
+    def test_bed_that_reports_whole_degrees(self):
+        """Single steps of the sensor do not throw the ETA off."""
+        for seconds in range(300, 1500, 20):
+            left = 1800 - seconds
+            eta = self._eta(_bed_cooldown(seconds))
+            self.assertAlmostEqual(eta, left, delta=0.15 * left + 30)
+
+    def test_no_eta_before_two_degrees(self):
+        """A single step says little about the rate."""
+        self.assertIsNone(self._eta([(0, 95.0), (5, 95.0), (10, 94.0), (15, 94.0)]))
+        self.assertIsNone(self._eta([]))
+
+    def test_time_before_the_drop_does_not_count(self):
+        """A bed stays warm for a while before its sensor sees it cool down."""
+        late = [(t - 60, 95.0) for t in range(0, 60, 5)] + list(_bed_cooldown(300))
+        self.assertAlmostEqual(self._eta(late), self._eta(_bed_cooldown(300)), delta=150)
+
+    def test_standing_still_returns_none(self):
+        """A head parked in a warm chamber does not get any cooler."""
+        history = [(t, 80.0 - t / 4) for t in range(0, 84, 4)]
+        history += [(t, 59.0) for t in range(84, 600, 4)]
+        self.assertIsNone(self._eta(history))
+
+    def test_warming_up_returns_none(self):
+        """Warmed by its neighbour although switched off."""
+        self.assertIsNone(self._eta([(t, 55.0 + t / 10) for t in range(0, 100, 5)]))
+
+    def test_goal_reached_returns_none(self):
+        """At or below the goal there is nothing left to count down."""
+        self.assertIsNone(self._eta(NOZZLE_COOLDOWN, goal=60.0))
+
+    def test_room_as_warm_as_the_goal(self):
+        """The heater still gets there, it only takes its time."""
+        eta = self._eta(NOZZLE_COOLDOWN, goal=30.0, room=35.0)
+        self.assertGreater(eta, self._eta(NOZZLE_COOLDOWN, goal=30.0))
+        self.assertLessEqual(eta, 24 * 3600)
+
+    def test_stray_reading(self):
+        """One wrong reading hardly moves the ETA."""
+        history = list(NOZZLE_COOLDOWN[:20])
+        expected = self._eta(history)
+        history[12] = (history[12][0], 20.0)
+        self.assertAlmostEqual(self._eta(history), expected, delta=0.1 * expected)
+
+    def test_invalid_input(self):
+        """Values that are no numbers give no ETA."""
+        self.assertIsNone(self._eta(NOZZLE_COOLDOWN[:9], goal=math.nan))
+        self.assertIsNone(self._eta(NOZZLE_COOLDOWN[:9], room=math.inf))
+        self.assertIsNone(self._eta(NOZZLE_COOLDOWN[:9], window=0.0))
+
+
 class TestCalculateCooldownExponentialETA(TestCase):
     """Test cases for calculate_cooldown_exponential_eta function."""
 

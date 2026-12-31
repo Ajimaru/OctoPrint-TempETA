@@ -513,6 +513,49 @@ def test_state_resets_when_target_changes(
     assert len(_state_events(fake_publish, "tool0")) == 1
 
 
+@pytest.mark.parametrize(
+    ("before", "target", "actual", "phase"),
+    [
+        (210.0, 0.0, 208.0, "cooling"),  # switched off
+        (0.0, 55.0, 40.0, "heating"),  # switched on
+        (170.0, 210.0, 171.0, "heating"),  # target raised
+    ],
+)
+def test_state_follows_a_new_target_before_the_first_eta(
+    publisher: MqttPublisherHarness,
+    fake_publish: Mock,
+    before: float,
+    target: float,
+    actual: float,
+    phase: str,
+) -> None:
+    """A slow heater has no ETA for up to a minute, but is on its way already."""
+    _connect(publisher, fake_publish)
+
+    publisher.publish_eta_update("tool0", None, None, before, before)
+    publisher.publish_eta_update("tool0", None, None, target, actual, phase=phase)
+    assert publisher.get_heater_state("tool0") == phase
+    # The first ETA is no change of the state any more.
+    publisher.publish_eta_update("tool0", 90.0, phase, target, actual, phase=phase)
+
+    events = _state_events(fake_publish, "tool0")
+    assert [e["state"] for e in events] == ["at_target", phase]
+    assert events[-1]["previous_state"] == "at_target"
+
+
+def test_heater_that_was_off_all_along_is_not_cooling(
+    publisher: MqttPublisherHarness, fake_publish: Mock
+) -> None:
+    """A chamber in a warm room stays above its goal without ever having been heated."""
+    _connect(publisher, fake_publish)
+
+    for _ in range(3):
+        publisher.publish_eta_update("chamber", None, None, 0.0, 33.0, 30.0, "cooling")
+
+    assert publisher.get_heater_state("chamber") is None
+    assert _state_events(fake_publish, "chamber") == []
+
+
 def test_publish_cooled_down_state(
     publisher: MqttPublisherHarness, fake_publish: Mock
 ) -> None:

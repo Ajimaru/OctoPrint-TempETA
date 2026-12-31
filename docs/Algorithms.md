@@ -2,18 +2,19 @@
 
 All ETA math lives in `octoprint_temp_eta/calculator.py`
 as stateless module-level functions. The plugin class only selects the
-algorithm, feeds it the per-heater history, passes a heating estimate through the
-[countdown](#the-countdown) and broadcasts the result — see
+algorithm, feeds it the per-heater history, passes the estimate through the
+[countdown](#the-countdown) (except in ambient mode) and broadcasts the result — see
 [Data flow](Development-Guide.md#data-flow).
 
-There are four estimators:
+There are five estimators:
 
 | Function                             | Direction | Model                         | Window                            |
 | ------------------------------------ | --------- | ----------------------------- | --------------------------------- |
 | `calculate_linear_eta`               | Heating   | Constant rate (least squares) | 10 s, longer until it spans 5 °C  |
 | `calculate_exponential_eta`          | Heating   | First-order exponential       | 10 s, longer until it spans 20 °C |
-| `calculate_cooldown_linear_eta`      | Cooling   | Constant rate (least squares) | 60 s                              |
+| `calculate_cooldown_convection_eta`  | Cooling   | Heat loss to the room         | 60 s, longer until it spans 10 °C |
 | `calculate_cooldown_exponential_eta` | Cooling   | Newton's law of cooling       | 60 s                              |
+| `calculate_cooldown_linear_eta`      | Cooling   | Constant rate (least squares) | 60 s                              |
 
 All functions return the estimated seconds to target, or `None` when no
 trustworthy estimate is possible. The plugin hides ETAs below one second, so
@@ -138,11 +139,11 @@ shows.
 
 ## The countdown
 
-The heating estimators know the samples of the moment, but not what they said before. With
+The estimators know the samples of the moment, but not what they said before. With
 a sensor that reports whole degrees, a single step moves the estimate for a chamber by
 minutes, and while the reading swings between two degrees there may be no estimate at all.
 `Countdown` in `octoprint_temp_eta/countdown.py` stands between them and the display, one
-object per heat-up:
+object per heat-up and per cool-down in threshold mode:
 
 - It runs down on its own and moves towards each new estimate, so that it shows an average
   over the last fifth of the heating time so far (`AVERAGED_SHARE`). After 20 s of heating
@@ -163,10 +164,49 @@ every estimate as it is and hiding it in the last 5 °C:
 | Mean error in the first half of the heat-up   | 191 s   | 214 s |
 | Mean error in the second half                 | 58 s    | 28 s  |
 
-## Linear cooldown ETA
+## Convection cooldown ETA
 
 Used in `cooldown_mode: "threshold"` — countdown to a fixed per-heater
 temperature (e.g. "bed safe to touch at 40 °C").
+
+A heater that is switched off loses its heat to the room, the slower the closer it gets.
+Convection and radiation both grow a little faster than the temperature difference:
+
+```text
+dT/dt = -k * (T - T_room)^n        with n = 1.3
+```
+
+`(T - T_room)^(1-n)` then grows evenly over time.
+`calculate_cooldown_convection_eta(cooldown_history, ambient_c, goal_c, window_seconds=60.0)`
+fits a straight line to it by least squares and reads off when it gets to the goal:
+
+1. The samples are chosen by the rules of [the heating window](#the-heating-window), upside
+   down: the window grows until it spans 10 °C, the time before the first drop is left out,
+   a single wrong reading is smoothed out, and there is no ETA before the heater lost 2 °C.
+2. The current temperature comes from the fit, at most one degree off the reading, so a
+   sensor for whole degrees does not make the ETA jump.
+3. A heater that lost nothing in the time the next degree should have taken stands still,
+   e.g. a parked head in a warm chamber → `None`.
+4. The result is capped at 24 hours.
+
+The room temperature is the lowest reading the plugin has seen while the heater was off,
+between 10 and 25 °C. Until it has seen one, it is taken to be 25 °C. It does not need to be
+exact: 5 °C more or less change the ETA by about 7 %.
+
+Compared with a straight line, on 91 recorded cool-downs of nozzles (nearly all to about
+50 °C, typically three minutes) and 17 of beds (to 41–51 °C, typically six minutes); medians:
+
+|                                       | Nozzle, line | Nozzle, convection | Bed, line | Bed, convection |
+| ------------------------------------- | ------------ | ------------------ | --------- | --------------- |
+| Shown time compared with the real one | 46 %         | 90 %               | 83 %      | 95 %            |
+| Mean error                            | 52 s         | 9 s                | 104 s     | 57 s            |
+| Largest jump                          | 16 s         | 24 s               | 303 s     | 32 s            |
+
+The jumps of a nozzle fall into its first seconds, when there is little to go by.
+
+## Linear cooldown ETA
+
+Stands in for the exponential estimator while that has fewer than 6 samples.
 
 `calculate_cooldown_linear_eta(cooldown_history, goal_c, window_seconds=60.0)`
 mirrors the linear heating estimator with inverted signs:
@@ -214,7 +254,7 @@ shown — see [Data flow](Development-Guide.md#data-flow) for the full pipeline:
 - A full history gets **thinner instead of shorter** (`append_sample`): every second sample
   of its older half makes room. Sampled once per second, the last 60 would only cover a
   minute, in which a chamber gains a degree or two. Thinned out, they reach back a minute
-  and a half, and the first sample of the heat-up stays.
+  and a half, and the first sample of the heat-up or cool-down stays.
 - A heater that is switched on again starts with an empty history.
 - Cooldown samples are kept in a **separate history** that is cleared on the
   heating → off transition, so old pre-heat data never pollutes the cooling
@@ -235,7 +275,7 @@ shown — see [Data flow](Development-Guide.md#data-flow) for the full pipeline:
 - **Overshoot / already there**: `remaining <= 0` → `None` (heating) or
   `T_now <= goal` → `None` (cooling).
 - **Bad samples**: non-finite timestamps/temperatures are filtered out before
-  fitting, a single wrong reading while heating is smoothed out, and a math error in the
+  fitting, a single wrong reading is smoothed out, and a math error in the exponential
   cooldown fit yields `None` instead of raising into OctoPrint's callback thread.
 
 ## Configuration
@@ -252,7 +292,7 @@ plugins:
     history_size: 60 # samples kept per heater
     enable_cooldown_eta: true
     cooldown_mode: "threshold" # or "ambient"
-    cooldown_fit_window_seconds: 120 # cooldown fit window
+    cooldown_fit_window_seconds: 120 # cooldown fit window, longer in threshold mode
     cooldown_ambient_temp: null # fixed ambient (ambient mode), else learned
 ```
 
@@ -264,6 +304,8 @@ numpy/scipy dependency. Measured on a Raspberry Pi 4 with a full history of 60 s
 
 - **Linear**: 0.3 ms
 - **Exponential**: 4 ms
+
+The cooldown estimators take less than 0.5 ms.
 
 ## Testing
 
