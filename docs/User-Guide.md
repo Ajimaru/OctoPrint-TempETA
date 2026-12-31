@@ -29,7 +29,10 @@ When a heater has a target and is at least the **heating threshold** below it, t
 starts. It disappears when the target is reached (optionally with a sound or a toast). The
 countdown colour reflects the remaining time or the state, depending on the colour mode.
 
-<img src="../assets/img/history.png" width="560" alt="Historical graph with measured and target temperature">
+The **Historical graph** tab shows the measured and the target temperature over time. Point
+at a line to see the time and both temperatures at that moment.
+
+<img src="../assets/img/history.png" width="560" alt="Historical graph with measured and target temperature and the values at one point">
 
 ## Cooling down
 

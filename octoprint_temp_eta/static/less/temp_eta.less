@@ -223,6 +223,24 @@
   color: var(--temp-eta-graph-fg);
 }
 
+/* Box at the point of the graph the mouse is on; looks like the help bubbles. */
+#temp_eta_graph_tip {
+  display: none;
+  position: absolute;
+  z-index: 1000;
+  padding: 6px 10px;
+  border: 1px solid #555;
+  border-radius: 4px;
+  background: #333;
+  color: #fff;
+  font-size: 12px;
+  line-height: 1.4;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+  pointer-events: none;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
+}
+
 .temp-eta-progress .progress-bar,
 .temp-eta-progress .bar {
   transition: width 0.4s ease;

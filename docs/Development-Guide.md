@@ -258,7 +258,9 @@ server does, so sounds and toasts are not affected.
 
 The historical graph keeps its own client-side sample buffer (pruned to the
 configured window with a moving start index instead of `shift()`), rendered
-via OctoPrint's bundled Flot at most once per second per heater.
+via OctoPrint's bundled Flot at most once per second per heater. The values shown
+for the point under the mouse (`_placeGraphPoint`) are placed again after every
+redraw, because the graph moves on while the mouse rests.
 
 
 ### Error Handling

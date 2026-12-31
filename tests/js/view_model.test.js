@@ -355,3 +355,54 @@ test("only the server ends a countdown", () => {
     wait(10);
     assert.equal(shown(), "--:--");
 });
+
+/** A heater with graph samples of one second each: [measured, target] in °C. */
+const heater = (...samples) => ({
+    name: "bed",
+    _history: samples.map(([a, tg], i) => ({t: 1796400000 + i, a, tg}))
+});
+
+/** Local time as the axis of the graph shows it. */
+const clockTime = (seconds) => new Date(seconds * 1000).toTimeString().slice(0, 8);
+
+test("a point of the graph names its time, measured and target temperature", () => {
+    const {model} = build({threshold_unit: observable("c")});
+    const bed = heater([54.26, 60], [55, 60]);
+
+    assert.deepEqual(
+        [...model._graphPointLines(bed, 1796400001000)],
+        [
+            clockTime(1796400001),
+            "Measured temperature: 55.0°C",
+            "Target temperature: 60.0°C"
+        ]
+    );
+    assert.equal(
+        model._graphPointLines(bed, 1796400000000)[1],
+        "Measured temperature: 54.3°C"
+    );
+});
+
+test("a point of a heater that is off has no target temperature", () => {
+    const {model} = build({threshold_unit: observable("c")});
+
+    assert.deepEqual(
+        [...model._graphPointLines(heater([54, 0]), 1796400000000)],
+        [clockTime(1796400000), "Measured temperature: 54.0°C"]
+    );
+});
+
+test("a point of the graph uses the unit of its axis", () => {
+    const {model} = build({threshold_unit: observable("f")});
+
+    assert.deepEqual(
+        [...model._graphPointLines(heater([50, 100]), 1796400000000)].slice(1),
+        ["Measured temperature: 122.0°F", "Target temperature: 212.0°F"]
+    );
+});
+
+test("a point that is no longer kept has nothing to say", () => {
+    const {model} = build({threshold_unit: observable("c")});
+
+    assert.deepEqual([...model._graphPointLines(heater([50, 60]), 1)], []);
+});
