@@ -41,7 +41,9 @@ at a line to see the time and both temperatures at that moment.
 When a heater's target is set to 0 after it was hot, a cool-down countdown starts:
 
 - **Threshold mode** (default): until the heater reaches its cool-down target, e.g. a bed
-  that is safe to touch at 40 °C.
+  that is safe to touch at 40 °C. The countdown takes into account that a heater cools down
+  slower the closer it gets to room temperature. It appears once the heater has lost 2 °C,
+  for a bed after about half a minute.
 - **Ambient mode:** until the heater is close to room temperature, either a value you enter
   or the lowest temperature the plugin has seen.
 

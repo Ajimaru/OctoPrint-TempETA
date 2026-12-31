@@ -45,6 +45,20 @@ MIN_END_MARGIN_C = 4.0
 # Time constants tried for a heating curve: 10 s (nozzle) to 45 min (chamber).
 TIME_CONSTANTS_S = tuple(10.0 * 1.15**k for k in range(41))
 
+# Like CURVE_FIT_RISE_C, for a cooling fit.
+COOLDOWN_FIT_DROP_C = 10.0
+
+# A heater loses heat to the room by convection and radiation. Both grow faster than the
+# temperature difference: they go with its power of this. Measured on about 120
+# cool-downs of nozzles and beds, on two printers.
+COOLDOWN_EXPONENT = 1.3
+
+# A room as warm as the goal would mean that the heater never gets there.
+COOLDOWN_END_MARGIN_C = 2.0
+
+# Longest cool-down ETA.
+MAX_COOLDOWN_ETA_S = 24 * 3600.0
+
 
 # ---------------------------------------------------------------------------
 # Internal helpers
@@ -407,6 +421,70 @@ def calculate_cooldown_linear_eta(
         return None
 
     return float(min(eta, 24 * 3600))
+
+
+def calculate_cooldown_convection_eta(
+    cooldown_history: deque,
+    ambient_c: float,
+    goal_c: float,
+    window_seconds: float = 60.0,
+) -> float | None:
+    """
+    Cooldown ETA from the heat a heater loses to the room.
+
+    Models the cooling rate as dT/dt = -k * (T - T_ambient)^n with n = COOLDOWN_EXPONENT.
+    (T - T_ambient)^(1-n) then grows evenly over time, so least squares over the window
+    gives k, and the time to the goal follows from the same straight line.
+
+    Args:
+        cooldown_history: Deque of (timestamp, temp) tuples
+        ambient_c: Temperature of the room in degrees
+        goal_c: Target cooldown temperature in degrees
+        window_seconds: Shortest time window for the fit (default: 60s); it grows until
+            it spans COOLDOWN_FIT_DROP_C
+
+    Returns:
+        Estimated seconds to goal, or None if insufficient data
+        or the heater is not cooling within the window
+    """
+    if not (_validate_scalar(ambient_c) and _validate_scalar(goal_c)):
+        return None
+    if not _validate_window(window_seconds):
+        return None
+
+    # Upside down, a cool-down is a heat-up: the same rules find its samples and tell
+    # whether it goes on.
+    mirrored = [(row[0], -row[1], 0.0) for row in cooldown_history]
+    mirrored = _heating_rows(mirrored, window_seconds, COOLDOWN_FIT_DROP_C)
+    if _heating_line(mirrored, window_seconds) is None:
+        return None
+    rows = [(ts, -temp) for ts, temp, _ in mirrored]
+
+    ambient = min(ambient_c, goal_c - COOLDOWN_END_MARGIN_C)
+    power = 1.0 - COOLDOWN_EXPONENT
+
+    def evened(temp: float) -> float:
+        return max(temp - ambient, SENSOR_NOISE_C) ** power
+
+    last_ts = rows[-1][0]
+    fit = _linear_regression(
+        [ts - last_ts for ts, _ in rows], [evened(temp) for _, temp in rows]
+    )
+    if fit is None or fit[0] <= 0 or fit[1] <= 0:
+        return None
+    rate, now = fit
+
+    temp_now = _near_reading(ambient + now ** (1.0 / power), rows)
+    if temp_now <= goal_c:
+        return None
+
+    # Standing still: nothing lost in the time the next degree should have taken.
+    degrees_per_s = rate / -power * evened(temp_now) ** (COOLDOWN_EXPONENT / power)
+    still = max(window_seconds, 1.0 / degrees_per_s)
+    before = [temp for ts, temp in rows if last_ts - ts >= still]
+    if before and before[-1] - rows[-1][1] <= STALL_RISE_C:
+        return None
+    return min((evened(goal_c) - evened(temp_now)) / rate, MAX_COOLDOWN_ETA_S)
 
 
 def _cooldown_exponential_fit(recent, ambient_c: float, goal_c: float, epsilon: float):

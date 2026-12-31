@@ -1,15 +1,14 @@
-# Translations template for OctoPrint-TempETA.
+# Translations template for PROJECT.
 # Copyright (C) 2026 The OctoPrint Project
-# This file is distributed under the same license as the OctoPrint-TempETA
-# project.
+# This file is distributed under the same license as the PROJECT project.
 # FIRST AUTHOR <EMAIL@ADDRESS>, 2026.
 #
 #, fuzzy
 msgid ""
 msgstr ""
-"Project-Id-Version: OctoPrint-TempETA 0.9.3\n"
+"Project-Id-Version: PROJECT VERSION\n"
 "Report-Msgid-Bugs-To: i18n@octoprint.org\n"
-"POT-Creation-Date: 2026-12-26 15:49+0100\n"
+"POT-Creation-Date: 2026-12-31 18:58+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -18,7 +17,7 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Generated-By: Babel 2.18.0\n"
 
-#: octoprint_temp_eta/__init__.py:2179
+#: octoprint_temp_eta/__init__.py:2224
 #: octoprint_temp_eta/templates/temp_eta_navbar.jinja2:26
 #: octoprint_temp_eta/templates/temp_eta_settings.jinja2:21
 #: octoprint_temp_eta/templates/temp_eta_settings.jinja2:521
@@ -32,7 +31,7 @@ msgstr ""
 msgid "Temperature ETA"
 msgstr ""
 
-#: octoprint_temp_eta/__init__.py:2476
+#: octoprint_temp_eta/__init__.py:2522
 #: octoprint_temp_eta/templates/temp_eta_settings.jinja2:549
 msgid "Defaults restored."
 msgstr ""
@@ -130,27 +129,29 @@ msgstr ""
 msgid "online / offline, always retained"
 msgstr ""
 
-#: octoprint_temp_eta/static/js/temp_eta.js:1874
+#: octoprint_temp_eta/static/js/temp_eta.js:1805
+#: octoprint_temp_eta/static/js/temp_eta.js:1972
 msgid "Measured temperature"
 msgstr ""
 
-#: octoprint_temp_eta/static/js/temp_eta.js:1884
+#: octoprint_temp_eta/static/js/temp_eta.js:1807
+#: octoprint_temp_eta/static/js/temp_eta.js:1982
 msgid "Target temperature"
 msgstr ""
 
-#: octoprint_temp_eta/static/js/temp_eta.js:2605
+#: octoprint_temp_eta/static/js/temp_eta.js:2731
 msgid "Bed"
 msgstr ""
 
-#: octoprint_temp_eta/static/js/temp_eta.js:2606
+#: octoprint_temp_eta/static/js/temp_eta.js:2732
 msgid "Chamber"
 msgstr ""
 
-#: octoprint_temp_eta/static/js/temp_eta.js:2622
+#: octoprint_temp_eta/static/js/temp_eta.js:2748
 msgid "Cooling"
 msgstr ""
 
-#: octoprint_temp_eta/static/js/temp_eta.js:2624
+#: octoprint_temp_eta/static/js/temp_eta.js:2750
 msgid "Idle"
 msgstr ""
 
@@ -766,7 +767,9 @@ msgid "Cool-down fit window (seconds)"
 msgstr ""
 
 #: octoprint_temp_eta/templates/temp_eta_settings.jinja2:487
-msgid "How many seconds of recent cooldown data to use for the ETA estimate."
+msgid ""
+"How many seconds of recent cooldown data to use for the ETA estimate. "
+"With a threshold target it is more while the temperature falls slowly."
 msgstr ""
 
 #: octoprint_temp_eta/templates/temp_eta_settings.jinja2:503

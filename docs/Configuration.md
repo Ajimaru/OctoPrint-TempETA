@@ -60,7 +60,7 @@ The algorithms are explained on the [Algorithms](Algorithms.md) page.
 | Cool-down targets     | `cooldown_target_tool0`, `cooldown_target_bed`, `cooldown_target_chamber` | 50, 40, 30 °C | Per-heater goal in threshold mode.                          |
 | Ambient temperature   | `cooldown_ambient_temp`                                          | empty              | Fixed ambient value for ambient mode; empty = learned from the lowest reading. |
 | Hysteresis            | `cooldown_hysteresis_c`                                          | `1.0` °C           | How close to the goal the cool-down counts as finished.             |
-| Fit window            | `cooldown_fit_window_seconds`                                    | `120` s            | How much recent data the cool-down fit uses.                        |
+| Fit window            | `cooldown_fit_window_seconds`                                    | `120` s            | How much recent data the cool-down fit uses; in threshold mode more while the temperature falls slowly. |
 
 ## MQTT
 

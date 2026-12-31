@@ -18,7 +18,7 @@ from typing import Any, cast
 import pytest
 
 import octoprint_temp_eta
-from octoprint_temp_eta import TempETAPlugin
+from octoprint_temp_eta import TempETAPlugin, calculator
 
 
 class DummyLogger:
@@ -1531,62 +1531,54 @@ def test_get_cooldown_display_target_ambient_adds_band(temp_eta_plugin: Any) -> 
     assert goal == 21.0
 
 
-def test_calculate_cooldown_linear_eta_paths(
-    monkeypatch: pytest.MonkeyPatch, temp_eta_plugin: Any
+def _cooling_nozzle(until: int, room: float = 22.0) -> deque:
+    """Return a nozzle cooling down from 210 C in the past seconds, one sample each."""
+    return deque(
+        (
+            (float(t), room + ((210.0 - room) ** -0.3 + 0.0005 * t) ** (-1 / 0.3))
+            for t in range(until - 59, until + 1)
+        ),
+        maxlen=60,
+    )
+
+
+@pytest.mark.parametrize(
+    ("learned", "room"),
+    [
+        (22.0, 22.0),
+        # Nothing learned yet, or only from a heater that was hot all along.
+        (None, 25.0),
+        (118.0, 25.0),
+        # A printer that reports 0 while it connects.
+        (0.0, 10.0),
+    ],
+)
+def test_calculate_cooldown_eta_seconds_threshold_mode_uses_the_learned_room(
+    temp_eta_plugin: Any, learned: float | None, room: float
 ) -> None:
-    """Test calculate cooldown linear eta paths."""
+    """In threshold mode the ETA follows the cooling curve down to room temperature."""
     plugin_any = cast(Any, temp_eta_plugin)
-    _set_attr(plugin_any, _member("debug_logging_enabled"), True)
-    _set_time(monkeypatch, 100.0)
     _get_attr(plugin_any, _member("settings")).set(["cooldown_fit_window_seconds"], 120)
+    history = _cooling_nozzle(100)
+    _get_attr(plugin_any, _member("cooldown_history"))["tool0"] = history
+    _get_attr(plugin_any, _member("cooldown_ambient_baseline"))["tool0"] = learned
 
-    # Happy path: negative slope.
-    _get_attr(plugin_any, _member("cooldown_history"))["tool0"] = deque(
-        [(90.0, 60.0), (100.0, 50.0)], maxlen=60
-    )
     eta = _call_attr(
-        temp_eta_plugin, _member("calculate_cooldown_linear_eta"), "tool0", goal_c=40.0
+        temp_eta_plugin,
+        _member("calculate_cooldown_eta_seconds"),
+        heater_name="tool0",
+        actual_c=history[-1][1],
+        display_target_c=50.0,
+        mode="threshold",
+        hysteresis_c=1.0,
     )
+
     assert eta is not None
-    assert abs(eta - 10.0) < 1e-6
-
-    # Not enough recent samples -> debug log + None.
-    logged: list[str] = []
-    _set_attr(
-        plugin_any, _member("debug_log"), lambda msg, *args: logged.append(str(msg))
-    )
-    _get_attr(plugin_any, _member("settings")).set(["cooldown_fit_window_seconds"], 10)
-    _get_attr(plugin_any, _member("cooldown_history"))["tool0"] = deque(
-        [(0.0, 60.0), (1.0, 59.0)], maxlen=60
-    )
-    assert (
-        _call_attr(
-            temp_eta_plugin,
-            _member("calculate_cooldown_linear_eta"),
-            "tool0",
-            goal_c=40.0,
-        )
-        is None
-    )
-    assert logged
-
-    # Slope not negative -> debug log + None.
-    logged.clear()
-    _set_time(monkeypatch, 200.0)
-    _get_attr(plugin_any, _member("settings")).set(["cooldown_fit_window_seconds"], 120)
-    _get_attr(plugin_any, _member("cooldown_history"))["tool0"] = deque(
-        [(90.0, 50.0), (100.0, 55.0)], maxlen=60
-    )
-    assert (
-        _call_attr(
-            temp_eta_plugin,
-            _member("calculate_cooldown_linear_eta"),
-            "tool0",
-            goal_c=40.0,
-        )
-        is None
-    )
-    assert logged
+    assert eta == calculator.calculate_cooldown_convection_eta(history, room, 50.0, 120.0)
+    # The nozzle takes 220 s more; a straight line would say 85.
+    if learned == 22.0:
+        left = ((50.0 - 22.0) ** -0.3 - (210.0 - 22.0) ** -0.3) / 0.0005 - 100
+        assert eta == pytest.approx(left, rel=0.02)
 
 
 def test_calculate_cooldown_eta_seconds_ambient_mode_calls_exponential(
@@ -2278,6 +2270,28 @@ def test_on_printer_add_temperature_non_numeric_target_tracks_cooldown_and_basel
     )
 
 
+def test_cooldown_history_gets_thinner_instead_of_shorter(
+    monkeypatch: pytest.MonkeyPatch, temp_eta_plugin: Any
+) -> None:
+    """A bed loses a degree in 40 s: the last 60 seconds alone say little about it."""
+    plugin_any = cast(Any, temp_eta_plugin)
+    settings = _get_attr(plugin_any, _member("settings"))
+    settings.set(["enabled"], True)
+    settings.set(["enable_cooldown_eta"], True)
+    _set_attr(plugin_any, _member("calculate_and_broadcast_eta"), lambda data: None)
+    _set_attr(plugin_any, _member("maybe_persist_history"), lambda now: None)
+
+    for second in range(75):
+        _set_time(monkeypatch, 1000.0 + second)
+        temp_eta_plugin.on_printer_add_temperature(
+            {"bed": {"actual": 95.0 - second / 40, "target": 0}}
+        )
+
+    history = _get_attr(plugin_any, _member("cooldown_history"))["bed"]
+    assert len(history) <= 60
+    assert (history[0][0], history[-1][0]) == (1000.0, 1074.0)
+
+
 def test_on_printer_add_temperature_skips_invalid_actual_values_and_creates_cooldown_history(  # noqa: E501
     monkeypatch: pytest.MonkeyPatch, temp_eta_plugin: Any
 ) -> None:
@@ -2470,6 +2484,71 @@ def test_calculate_and_broadcast_eta_cooldown_ambient_computes_and_sends_kind(
     assert msg["eta_kind"] == "cooling"
     assert msg["cooldown_mode"] == "ambient"
     assert msg["cooldown_target"] == 22.0
+
+
+def _cooldown_etas(
+    plugin: Any, monkeypatch: pytest.MonkeyPatch, mode: str, estimates: list, **data: Any
+) -> list:
+    """Return the ETAs shown for one estimate per second, 100 s after switching off."""
+    settings = _get_attr(plugin, _member("settings"))
+    settings.set(["enable_cooldown_eta"], True)
+    settings.set(["cooldown_mode"], mode)
+    settings.set(["cooldown_target_tool0"], 50.0)
+    settings.set(["cooldown_ambient_temp"], 25.0)
+    remaining = list(estimates)
+    monkeypatch.setattr(
+        plugin, "_calculate_cooldown_eta_seconds", lambda **_kw: remaining.pop(0)
+    )
+    shown = []
+    for second in [0.0, *(100.0 + n for n in range(len(estimates) - 1))]:
+        _set_time(monkeypatch, second)
+        _call_attr(
+            plugin,
+            _member("calculate_and_broadcast_eta"),
+            {"tool0": {"actual": 120.0, "target": 0, **data}},
+        )
+        messages = _get_attr(plugin, _member("plugin_manager")).messages
+        shown.append(messages[-1]["payload"]["eta"])
+    return shown
+
+
+def test_cooldown_countdown_evens_out_jumps(
+    monkeypatch: pytest.MonkeyPatch, temp_eta_plugin: Any
+) -> None:
+    """In threshold mode one odd estimate does not throw the countdown off."""
+    shown = _cooldown_etas(
+        temp_eta_plugin, monkeypatch, "threshold", [400.0, 300.0, 299.0, 600.0, None]
+    )
+
+    assert shown[0] == 400.0
+    assert shown[3] == pytest.approx(shown[2] - 1, rel=0.05)
+    assert shown[4] == pytest.approx(shown[3] - 1)
+
+
+def test_cooldown_eta_in_ambient_mode_is_shown_as_estimated(
+    monkeypatch: pytest.MonkeyPatch, temp_eta_plugin: Any
+) -> None:
+    """The estimates of ambient mode grow towards the end; averaging would trail them."""
+    estimates = [400.0, 300.0, 299.0, 600.0, None]
+
+    shown = _cooldown_etas(temp_eta_plugin, monkeypatch, "ambient", estimates)
+
+    assert shown == estimates
+
+
+def test_cooldown_countdown_ends_when_the_heater_is_switched_on(
+    monkeypatch: pytest.MonkeyPatch, temp_eta_plugin: Any
+) -> None:
+    """The next cool-down starts with its own estimate, not with the old countdown."""
+    plugin_any = cast(Any, temp_eta_plugin)
+    _cooldown_etas(plugin_any, monkeypatch, "threshold", [400.0, 300.0])
+    _call_attr(
+        plugin_any,
+        _member("calculate_and_broadcast_eta"),
+        {"tool0": {"actual": 120.0, "target": 210.0}},
+    )
+
+    assert _cooldown_etas(plugin_any, monkeypatch, "threshold", [700.0]) == [700.0]
 
 
 def test_calculate_and_broadcast_eta_cooldown_threshold_under_one_second_logs_insufficient_fit(  # noqa: E501
@@ -2870,43 +2949,6 @@ def test_cooldown_helpers_early_return_paths(
             heater_name="tool0",
             ambient_c=25.0,
             goal_c=20.0,
-        )
-        is None
-    )
-
-
-def test_calculate_cooldown_linear_eta_dt_nonpositive_and_remaining_nonpositive(
-    monkeypatch: pytest.MonkeyPatch, temp_eta_plugin: Any
-) -> None:
-    """Test calculate cooldown linear eta dt nonpositive and remaining nonpositive."""
-    plugin_any = cast(Any, temp_eta_plugin)
-    _get_attr(plugin_any, _member("settings")).set(["cooldown_fit_window_seconds"], 120)
-    _set_time(monkeypatch, 100.0)
-
-    # dt <= 0
-    _get_attr(plugin_any, _member("cooldown_history"))["tool0"] = deque(
-        [(100.0, 60.0), (100.0, 50.0)], maxlen=60
-    )
-    assert (
-        _call_attr(
-            temp_eta_plugin,
-            _member("calculate_cooldown_linear_eta"),
-            "tool0",
-            goal_c=40.0,
-        )
-        is None
-    )
-
-    # remaining <= 0
-    _get_attr(plugin_any, _member("cooldown_history"))["tool0"] = deque(
-        [(90.0, 60.0), (100.0, 50.0)], maxlen=60
-    )
-    assert (
-        _call_attr(
-            temp_eta_plugin,
-            _member("calculate_cooldown_linear_eta"),
-            "tool0",
-            goal_c=60.0,
         )
         is None
     )
@@ -4191,28 +4233,6 @@ def test_on_api_command_unknown_returns_error(
     monkeypatch.setattr(octoprint_temp_eta, "jsonify", lambda payload: payload)
     resp = temp_eta_plugin.on_api_command("nope", {})
     assert resp.get("success") is False
-
-
-def test_calculate_cooldown_linear_eta_simple(
-    monkeypatch: pytest.MonkeyPatch, temp_eta_plugin: Any
-) -> None:
-    """Test calculate cooldown linear eta simple."""
-    p_any = cast(Any, temp_eta_plugin)
-    settings = cast(DummySettings, _get_attr(p_any, _member("settings")))
-    settings.set(["enable_cooldown_eta"], True)
-    settings.set(["cooldown_fit_window_seconds"], 120)
-
-    # Cooling: 100C -> 90C over 10s => -1 C/s. Goal 80C => remaining 10C => 10s.
-    _set_time(monkeypatch, 10.0)
-    _get_attr(temp_eta_plugin, _member("cooldown_history"))["tool0"] = deque(
-        [(0.0, 100.0), (10.0, 90.0)], maxlen=60
-    )
-
-    eta = _call_attr(
-        temp_eta_plugin, _member("calculate_cooldown_linear_eta"), "tool0", 80.0
-    )
-    assert eta is not None
-    assert abs(eta - 10.0) < 1e-6
 
 
 def test_calculate_cooldown_exponential_eta_returns_number_for_reasonable_curve(
