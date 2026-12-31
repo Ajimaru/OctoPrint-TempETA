@@ -45,6 +45,7 @@ CI runs the tests on OctoPrint 1.x and 2.x with every supported Python version (
 | --------------------------------------------- | ------------------------------------------------------------------------------- |
 | `octoprint_temp_eta/__init__.py`              | Plugin: printer callback, history, ETA broadcast, persistence, settings, SimpleAPI. |
 | `octoprint_temp_eta/calculator.py`            | Stateless ETA estimators (linear and exponential, heating and cool-down).       |
+| `octoprint_temp_eta/countdown.py`             | Evens out the heating estimates and bridges missing ones.                       |
 | `octoprint_temp_eta/mqtt_publisher.py`        | Per-heater MQTT publishing and state-change detection.                          |
 | `octoprint_temp_eta/mqttcore.py`              | Shared MQTT plumbing; identical in Spool Manager Extended and Maintenance Manager Pro Plus. |
 | `octoprint_temp_eta/static/js/temp_eta.js`    | Knockout view model: navbar, sidebar, tab, graphs, sounds, toasts, settings validation. |
@@ -148,10 +149,10 @@ For every heater entry in the callback data (any `Mapping`, so frozendict
 printer state works too):
 
 - **Active target** (`target > 0`): a `(timestamp, actual, target)` sample is
-  appended to the heating history — but only while the heater is more than
-  `threshold_start` below target and not merely holding (±0.2 °C). This keeps
-  the fit window full of actual ramp data. When a heater is switched on again, its heating
-  history starts empty.
+  appended to the heating history — but only while the countdown of the heater is running
+  (`_is_counting_down`): from at least `threshold_start` below the target until it is
+  within 0.2 °C of it. This keeps the fit window full of actual ramp data. When a heater is
+  switched on again, its heating history starts empty.
 - **Target off** (`target <= 0`): a `(timestamp, actual)` sample goes to the
   separate **cooldown history**. On the heating→off transition that history
   is cleared first, so the cooling fit never sees pre-heat samples. While
@@ -159,7 +160,7 @@ printer state works too):
   temperature) for ambient-mode cooldown.
 
 Both histories are bounded deques (`history_size` samples). The heating history gets thinner
-when it is full (`calculator.append_sample`), so it still spans the whole heat-up.
+when it is full (`calculator.append_sample`), so it reaches back further.
 
 #### 3. Update gate
 
@@ -172,7 +173,8 @@ A shared cadence gate (checked atomically) allows one broadcast round per
 heater (see [Algorithms](Algorithms.md) for the math):
 
 - heating: `calculate_linear_eta` or `calculate_exponential_eta` per the
-  `algorithm` setting, only when `target - actual >= threshold_start`
+  `algorithm` setting, only while the countdown of the heater is running; its `Countdown`
+  object evens the estimates out
 - cooling: threshold or ambient mode via the cooldown estimators
 - ETAs under 1 s are suppressed
 
@@ -315,7 +317,8 @@ Push messages to the browser (`onDataUpdaterPluginMessage`, plugin id `temp_eta`
 ## Testing
 
 `tests/test_calculator.py` covers the estimators, among others with heat-ups recorded on real
-printers, `tests/test_mqtt_publisher.py` and `tests/test_mqttcore.py` the MQTT path, and
+printers, `tests/test_countdown.py` what is made of them for the display,
+`tests/test_mqtt_publisher.py` and `tests/test_mqttcore.py` the MQTT path, and
 `tests/test_print_temp_eta.py` the plugin behaviour.
 
 ## Translations

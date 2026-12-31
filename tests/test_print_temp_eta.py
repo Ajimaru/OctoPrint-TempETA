@@ -3232,17 +3232,126 @@ def test_temperature_callback_records_only_when_target_set_and_far_enough(
     assert "tool0" in _get_attr(temp_eta_plugin, _member("temp_history"))
     assert len(_get_attr(temp_eta_plugin, _member("temp_history"))["tool0"]) == 1
 
-    # Remaining < threshold_start -> should not record.
+    # Holding at the target -> should not record.
     _set_time(monkeypatch, 101.0)
+    temp_eta_plugin.on_printer_add_temperature(
+        {"tool0": {"actual": 99.9, "target": 100.0}}
+    )
+    assert len(_get_attr(temp_eta_plugin, _member("temp_history"))["tool0"]) == 1
+
+    # Remaining < threshold_start without a running countdown -> should not record.
+    _set_time(monkeypatch, 102.0)
     temp_eta_plugin.on_printer_add_temperature(
         {"tool0": {"actual": 98.0, "target": 100.0}}
     )
     assert len(_get_attr(temp_eta_plugin, _member("temp_history"))["tool0"]) == 1
 
     # target <= 0 -> should not record.
-    _set_time(monkeypatch, 102.0)
+    _set_time(monkeypatch, 103.0)
     temp_eta_plugin.on_printer_add_temperature({"tool0": {"actual": 10.0, "target": 0.0}})
     assert len(_get_attr(temp_eta_plugin, _member("temp_history"))["tool0"]) == 1
+
+
+def _shown_etas(
+    monkeypatch: pytest.MonkeyPatch,
+    plugin: Any,
+    readings: list[tuple[float, float, float]],
+) -> list[float | None]:
+    """Feed (time, bed temperature, target) readings, return the ETAs sent."""
+    messages = _get_attr(plugin, _member("plugin_manager")).messages
+    etas = []
+    for ts, actual, target in readings:
+        _set_time(monkeypatch, ts)
+        messages.clear()
+        plugin.on_printer_add_temperature({"bed": {"actual": actual, "target": target}})
+        etas.extend(
+            m["payload"]["eta"] for m in messages if m["payload"].get("heater") == "bed"
+        )
+    return etas
+
+
+def _slow_ramp(start_s: float, first: int, last: int, target: float) -> list:
+    """Return one reading per second of a heater that gains 1 C in 20 s."""
+    seconds = 20 * (last - first) + 1
+    return [(start_s + s, float(first + s // 20), target) for s in range(seconds)]
+
+
+def test_the_countdown_goes_on_below_the_threshold(
+    monkeypatch: pytest.MonkeyPatch, temp_eta_plugin: Any
+) -> None:
+    """The threshold decides when a countdown starts, not when it ends."""
+    ramp = _slow_ramp(100.0, 40, 55, 55.0)
+    etas = _shown_etas(monkeypatch, temp_eta_plugin, ramp)
+    below = [eta for (_ts, actual, _t), eta in zip(ramp, etas) if 51 <= actual < 55]
+    assert len(below) == 80
+    assert None not in below
+    assert below[0] == pytest.approx(80, abs=25)
+    assert below[-1] < 30
+
+
+def test_swinging_estimates_reach_the_browser_as_a_steady_countdown(
+    monkeypatch: pytest.MonkeyPatch, temp_eta_plugin: Any
+) -> None:
+    """The plugin averages the estimates and bridges the missing ones."""
+    _get_attr(temp_eta_plugin, _member("settings")).set(["algorithm"], "exponential")
+    ramp = _slow_ramp(100.0, 40, 55, 55.0)
+
+    def estimate(_heater: str, _target: float) -> float | None:
+        """Swing between half and twice the real time, with gaps."""
+        second = int(octoprint_temp_eta.time.time()) - 100
+        factor = (2.0, 0.5, None)[second // 5 % 3]
+        return None if factor is None else factor * (300 - second)
+
+    _set_attr(temp_eta_plugin, _member("calculate_exponential_eta"), estimate)
+    etas = _shown_etas(monkeypatch, temp_eta_plugin, ramp)
+    for second in range(100, 280):
+        assert etas[second] == pytest.approx(300 - second, rel=0.35), second
+
+
+def test_no_new_countdown_while_holding_the_target(
+    monkeypatch: pytest.MonkeyPatch, temp_eta_plugin: Any
+) -> None:
+    """A sensor swinging between the target and a degree below shows no ETA."""
+    _shown_etas(monkeypatch, temp_eta_plugin, _slow_ramp(100.0, 40, 55, 55.0))
+    swinging = [(401.0 + s, 54.0 + (s // 10) % 2, 55.0) for s in range(60)]
+    assert set(_shown_etas(monkeypatch, temp_eta_plugin, swinging)) == {None}
+
+
+def test_no_countdown_for_a_target_raised_by_less_than_the_threshold(
+    monkeypatch: pytest.MonkeyPatch, temp_eta_plugin: Any
+) -> None:
+    """Every new target has to be far enough away to start a countdown."""
+    _shown_etas(monkeypatch, temp_eta_plugin, _slow_ramp(100.0, 40, 52, 55.0))
+    raised = _slow_ramp(341.0, 52, 55, 56.0)
+    assert set(_shown_etas(monkeypatch, temp_eta_plugin, raised)) == {None}
+
+
+def test_a_countdown_ends_with_its_heat_up(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path, temp_eta_plugin: Any
+) -> None:
+    """Off, a lost connection or a reset end it; close to the target none starts."""
+    _set_plugin_data_folder(temp_eta_plugin, tmp_path)
+    _set_attr(temp_eta_plugin, _member("active_profile_id"), "default")
+    endings = (
+        lambda: temp_eta_plugin.on_printer_add_temperature(
+            {"bed": {"actual": 52.0, "target": 0.0}}
+        ),
+        lambda: temp_eta_plugin.on_event("Disconnected", {}),
+        lambda: _call_attr(temp_eta_plugin, _member("clear_all_heaters_frontend")),
+        lambda: _call_attr(temp_eta_plugin, _member("reset_profile_history"), "default"),
+        lambda: _call_attr(temp_eta_plugin, _member("reset_all_profile_histories")),
+        lambda: _call_attr(
+            temp_eta_plugin, _member("switch_active_profile_if_needed"), force=True
+        ),
+    )
+    start = 100.0
+    for end in endings:
+        ramp = _slow_ramp(start, 40, 52, 55.0)
+        assert _shown_etas(monkeypatch, temp_eta_plugin, ramp)[-1] is not None
+        end()
+        rest = _slow_ramp(start + 241.0, 52, 55, 55.0)
+        assert set(_shown_etas(monkeypatch, temp_eta_plugin, rest)) == {None}
+        start += 1000.0
 
 
 def test_temperature_callback_keeps_the_start_of_a_long_heat_up(

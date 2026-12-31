@@ -45,7 +45,7 @@ saving is blocked until invalid values are fixed.
 | Setting               | Key                  | Default       | Description                                                                 |
 | --------------------- | -------------------- | ------------- | --------------------------------------------------------------------------- |
 | Enable heating ETA    | `enable_heating_eta` | on            | Calculate and show heating ETAs.                                            |
-| Heating threshold     | `threshold_start`    | `5.0`         | Show the ETA only while the heater is at least this far below its target.  |
+| Heating threshold     | `threshold_start`    | `5.0`         | A countdown starts when the heater is at least this far below its target.   |
 | Threshold unit        | `threshold_unit`     | `octoprint`   | Unit of the threshold: follow OctoPrint, °C or °F.                          |
 | Calculation algorithm | `algorithm`          | `exponential` | `exponential` (tracks the slow-down near the target) or `linear`.           |
 

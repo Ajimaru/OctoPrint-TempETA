@@ -262,7 +262,8 @@ def append_sample(history: deque, sample: tuple) -> None:
 
     A full deque would drop its oldest sample. Sampled every second, 60 of them cover
     one minute, in which a chamber gains a degree or two. Dropping every second sample
-    of the older half instead keeps the whole heat-up, with the recent end untouched.
+    of the older half instead reaches back a minute and a half and keeps the start of the
+    heat-up, with the recent end untouched.
 
     Args:
         history: Deque with a maximum length, changed in place

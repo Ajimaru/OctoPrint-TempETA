@@ -72,7 +72,8 @@ is negligible. Details on the math are on the [Algorithms](Algorithms.md) page.
 
 At the start of a heat-up nothing shows yet how much the heater will slow down near its
 target. The first values are therefore too short, most of all for a chamber. They get longer
-once the slow-down shows and settle from about half-way on.
+once the slow-down shows and settle from about half-way on. The countdown moves gradually,
+so a sudden change of the heating rate shows with some delay.
 
 ### Does it work with several hotends and a chamber?
 
@@ -82,7 +83,7 @@ chamber.
 ### Can I hide the ETA during a print?
 
 Yes, enable **Hide ETA while printing**. With it off (default), an ETA is shown whenever the
-target is at least the heating threshold above the current temperature.
+target is set at least the heating threshold above the current temperature.
 
 ### The countdown never shows up
 

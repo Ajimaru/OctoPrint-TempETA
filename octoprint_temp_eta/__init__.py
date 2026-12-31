@@ -32,6 +32,12 @@ _EXPECTED_ERRORS = (
     ValueError,
 )
 
+# A heater this close to its target has arrived.
+HOLD_BAND_C = 0.2
+
+# A target that moves by less than this is still the same one.
+TARGET_CHANGE_C = 0.5
+
 # Version lives in pyproject.toml; read it back from the package metadata.
 try:
     VERSION = _pkg_version("octoprint-temp-eta")
@@ -127,6 +133,7 @@ except ModuleNotFoundError:  # pragma: no cover
         return message
 
 
+from .countdown import Countdown
 from .mqtt_publisher import MqttPublisher
 from .mqttcore import defaultInstanceName, lwtTopic
 
@@ -347,6 +354,9 @@ class TempETAPlugin(
         # Track last seen target per heater so we can detect transitions like
         # heating -> off (cooldown start).
         self._last_target_by_heater: dict[str, float] = {}
+
+        # Heaters whose countdown is running.
+        self._countdowns: dict[str, Countdown] = {}
 
         # When enabled, suppress ETA updates while a print job is active.
         # This keeps the UI focused on the pre-print heat-up phase.
@@ -746,6 +756,7 @@ class TempETAPlugin(
             heaters = list(self._temp_history.keys())
             for h in heaters:
                 self._temp_history[h].clear()
+            self._countdowns.clear()
             self._history_dirty = False
 
         self._send_clear_messages(heaters)
@@ -784,6 +795,7 @@ class TempETAPlugin(
             heaters = list(self._temp_history.keys())
             for h in heaters:
                 self._temp_history[h].clear()
+            self._countdowns.clear()
             self._history_dirty = False
 
         self._send_clear_messages(heaters)
@@ -1106,6 +1118,7 @@ class TempETAPlugin(
                     new_history[heater] = deque(history, maxlen=self._history_maxlen)
 
                 self._temp_history = new_history
+                self._countdowns.clear()
                 # Loaded state is considered clean until we append new samples.
                 self._history_dirty = False
                 self._history_dirty_epoch += 1
@@ -1327,11 +1340,8 @@ class TempETAPlugin(
                     "Received temperature data for heaters: %s", heaters_in_data
                 )
 
-        epsilon_hold = 0.2
-
-        # Track whether we are in an active heating phase (at least one heater
-        # is above the threshold window and not holding). This drives persistence
-        # backoff scheduling.
+        # Track whether we are in an active heating phase (at least one countdown
+        # is running). This drives persistence backoff scheduling.
         phase_active_now = False
         target_changed_in_active_phase = False
 
@@ -1350,8 +1360,7 @@ class TempETAPlugin(
                 heater_key = str(heater)
                 heaters_seen += 1
 
-                # Record samples only while ETA could be shown (active target and above
-                # threshold).
+                # Record samples only while an ETA could be shown.
                 target_raw = temps.get("target", 0)
                 actual_raw = temps.get("actual")
                 if actual_raw is None:
@@ -1379,6 +1388,7 @@ class TempETAPlugin(
                 self._last_target_by_heater[heater_key] = float(target)
 
                 if target <= 0:
+                    self._countdowns.pop(heater_key, None)
                     # Cooldown tracking (target==0).
                     if cooldown_enabled:
                         if heater_key not in self._cooldown_history:
@@ -1416,14 +1426,11 @@ class TempETAPlugin(
                 if not heating_enabled:
                     continue
 
-                remaining = target - actual
                 # Avoid recording while holding near target to prevent constant churn.
-                if remaining <= epsilon_hold:
-                    continue
-                if remaining < threshold:
+                if not self._is_counting_down(heater_key, actual, target):
                     continue
 
-                # This heater is actively heating within the ETA window.
+                # This heater is actively heating.
                 phase_active_now = True
                 if (
                     prev_target is not None
@@ -1431,7 +1438,7 @@ class TempETAPlugin(
                     and math.isfinite(target)
                     and prev_target > 0.0
                     and target > 0.0
-                    and abs(prev_target - target) >= 0.5
+                    and abs(prev_target - target) >= TARGET_CHANGE_C
                 ):
                     target_changed_in_active_phase = True
 
@@ -1524,6 +1531,7 @@ class TempETAPlugin(
                 heaters = list(self._temp_history.keys())
                 for h in heaters:
                     self._temp_history[h].clear()
+                self._countdowns.clear()
 
                 for h in list(self._cooldown_history.keys()):
                     self._cooldown_history[h].clear()
@@ -1542,6 +1550,36 @@ class TempETAPlugin(
             with self._suppress_lock:
                 self._suppressing_due_to_print = False
 
+    def _is_counting_down(self, heater, actual, target):
+        """Tell whether the countdown of a heater is running, start or end it.
+
+        The heating threshold only decides when a countdown starts. Once running it
+        goes on until the heater arrives, is switched off or gets another target. A
+        heater that merely swings around its target so starts no new one.
+
+        Call it with ``self._lock`` held.
+
+        Args:
+            heater (str): Heater name (bed, tool0, chamber)
+            actual (float): Current temperature
+            target (float): Target temperature, above 0
+
+        Returns:
+            bool: True while the heater is on its way to the target
+        """
+        remaining = target - actual
+        if remaining <= HOLD_BAND_C:
+            self._countdowns.pop(heater, None)
+            return False
+        running = self._countdowns.get(heater)
+        if running is not None and abs(running.target - target) < TARGET_CHANGE_C:
+            return True
+        if remaining < float(getattr(self, "_threshold_start_c", 5.0)):
+            self._countdowns.pop(heater, None)
+            return False
+        self._countdowns[heater] = Countdown(target)
+        return True
+
     def _calculate_and_broadcast_eta(self, data):
         """Calculate ETA for each heater and send to frontend.
 
@@ -1551,7 +1589,6 @@ class TempETAPlugin(
             data (dict): Current temperature data with all available heaters
         """
         algorithm = self._settings.get(["algorithm"])
-        threshold = float(getattr(self, "_threshold_start_c", 5.0))
 
         heating_enabled = self._heating_enabled()
 
@@ -1668,11 +1705,12 @@ class TempETAPlugin(
                     eta = None
                     eta_kind = None
                     cooldown_target = None
-                elif (target - actual) >= threshold and heating_enabled:
+                elif heating_enabled and self._is_counting_down(heater, actual, target):
                     if algorithm == "exponential":
-                        eta = self._calculate_exponential_eta(heater, target)
+                        estimate = self._calculate_exponential_eta(heater, target)
                     else:
-                        eta = self._calculate_linear_eta(heater, target)
+                        estimate = self._calculate_linear_eta(heater, target)
+                    eta = self._countdowns[heater].update(time.time(), estimate)
 
                     # Log the computed value: without it the only way to audit a
                     # prediction after the fact is to replay the saved samples.
@@ -1680,17 +1718,16 @@ class TempETAPlugin(
                         hist = self._temp_history.get(heater)
                         self._debug_log(
                             "ETA calc heater=%s algorithm=%s target=%.2f actual=%.2f "
-                            "samples=%d eta=%s",
+                            "samples=%d estimate=%s eta=%s",
                             str(heater),
                             str(algorithm),
                             float(target),
                             float(actual),
                             len(hist) if hist else 0,
+                            "None" if estimate is None else f"{float(estimate):.1f}s",
                             "None" if eta is None else f"{float(eta):.1f}s",
                         )
 
-                    if eta is not None and eta < 1:
-                        eta = None
                     eta_kind = "heating" if eta is not None else None
                     cooldown_target = None
                 else:
@@ -2334,6 +2371,7 @@ class TempETAPlugin(
             heaters = list(self._temp_history.keys())
             for heater in heaters:
                 self._temp_history[heater].clear()
+            self._countdowns.clear()
 
         self._send_clear_messages(heaters)
 

@@ -2,7 +2,8 @@
 
 All ETA math lives in `octoprint_temp_eta/calculator.py`
 as stateless module-level functions. The plugin class only selects the
-algorithm, feeds it the per-heater history and broadcasts the result — see
+algorithm, feeds it the per-heater history, passes a heating estimate through the
+[countdown](#the-countdown) and broadcasts the result — see
 [Data flow](Development-Guide.md#data-flow).
 
 There are four estimators:
@@ -135,6 +136,33 @@ down. The first ETAs are therefore too short, most of all for a chamber: after i
 4 °C the one above showed 9 min with 17 min to go. They get longer once the slow-down
 shows.
 
+## The countdown
+
+The heating estimators know the samples of the moment, but not what they said before. With
+a sensor that reports whole degrees, a single step moves the estimate for a chamber by
+minutes, and while the reading swings between two degrees there may be no estimate at all.
+`Countdown` in `octoprint_temp_eta/countdown.py` stands between them and the display, one
+object per heat-up:
+
+- It runs down on its own and moves towards each new estimate, so that it shows an average
+  over the last fifth of the heating time so far (`AVERAGED_SHARE`). After 20 s of heating
+  a nozzle, that is 4 s; after 10 min of heating a chamber, 2 min.
+- The average is taken over the logarithms: an estimate of twice the real time and one of
+  half of it cancel each other out.
+- Without an estimate it runs on for the same fifth, at least `MIN_BRIDGE_S` (10 s). After
+  that it ends, so a heater that stands still does not count down to zero.
+- Below `MIN_ETA_S` (1 s) nothing is shown.
+
+Effect on 10 recorded chamber heat-ups with the exponential estimate, compared with showing
+every estimate as it is and hiding it in the last 5 °C:
+
+|                                               | Without | With  |
+| --------------------------------------------- | ------- | ----- |
+| Time without an ETA after the first one       | 32 %    | 0 %   |
+| Largest jump, on average                      | 240 s   | 42 s  |
+| Mean error in the first half of the heat-up   | 191 s   | 214 s |
+| Mean error in the second half                 | 58 s    | 28 s  |
+
 ## Linear cooldown ETA
 
 Used in `cooldown_mode: "threshold"` — countdown to a fixed per-heater
@@ -179,13 +207,14 @@ observed while the heater is off (see `_get_cooldown_ambient_c` in
 The plugin (not the calculator) decides _when_ an estimate is computed and
 shown — see [Data flow](Development-Guide.md#data-flow) for the full pipeline:
 
-- Heating samples are recorded only while a heater has an active target and
-  is more than `threshold_start` degrees below it; holding at temperature
-  records nothing, so the fit window always reflects an actual ramp.
+- Heating samples are recorded only while the countdown of a heater is running. It starts
+  when the heater is at least `threshold_start` degrees below its target and ends within
+  0.2 °C of it. Holding at temperature records nothing, so the fit window always reflects
+  an actual ramp, and a sensor swinging around the target starts no new countdown.
 - A full history gets **thinner instead of shorter** (`append_sample`): every second sample
-  of its older half makes room. The 60 samples of the default setting so cover a heat-up of
-  any length, with all details at its recent end. Sampled once per second, the last 60
-  would only cover a minute, in which a chamber gains a degree or two.
+  of its older half makes room. Sampled once per second, the last 60 would only cover a
+  minute, in which a chamber gains a degree or two. Thinned out, they reach back a minute
+  and a half, and the first sample of the heat-up stays.
 - A heater that is switched on again starts with an empty history.
 - Cooldown samples are kept in a **separate history** that is cleared on the
   heating → off transition, so old pre-heat data never pollutes the cooling
@@ -201,8 +230,8 @@ shown — see [Data flow](Development-Guide.md#data-flow) for the full pipeline:
   heater, so the ETA for the new target is there at once; anything older than that only
   counts if it belongs to the new target. The persistence backoff schedule is
   reset (`target_change`) so fresh data is persisted soon.
-- **Stalled heating**: see [the heating window](#the-heating-window) → `None` → the UI
-  shows the idle state instead of a frozen countdown.
+- **Stalled heating**: see [the heating window](#the-heating-window) → `None` → once the
+  [countdown](#the-countdown) gives up waiting, the UI shows the idle state.
 - **Overshoot / already there**: `remaining <= 0` → `None` (heating) or
   `T_now <= goal` → `None` (cooling).
 - **Bad samples**: non-finite timestamps/temperatures are filtered out before
@@ -218,7 +247,7 @@ Real settings that influence the algorithms (see
 plugins:
   temp_eta:
     algorithm: "exponential" # or "linear" (heating only)
-    threshold_start: 5.0 # start showing ETA within this delta (°C)
+    threshold_start: 5.0 # degrees below the target a countdown starts at (°C)
     update_interval: 1.0 # seconds between frontend updates
     history_size: 60 # samples kept per heater
     enable_cooldown_eta: true
