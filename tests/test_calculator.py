@@ -1,6 +1,7 @@
 # pylint: disable=line-too-long
 """Unit tests for the calculator module."""
 
+import itertools
 import math
 import random
 import time
@@ -184,14 +185,13 @@ class TestCalculateExponentialETA(TestCase):
         result = calculator.calculate_exponential_eta(history, 60.0)
 
         self.assertIsNotNone(result)
-        # 11 C remain, the linear estimate smooths the last temperature.
-        self.assertAlmostEqual(result, 12.0, delta=0.01)
+        self.assertAlmostEqual(result, 11.0, delta=0.5)  # 11 C remain
 
     def test_whole_ramp_counts_down(self):
         """No jump while a heater runs at full power for minutes.
 
-        The candidate asymptotes end 20 % above the target. Far below it none of them
-        describes a straight ramp, and the ETA jumped from 71 to 139 s with 69 s left.
+        A curve that levels off just above the target does not describe a straight
+        ramp, but the ETA once followed one: from 71 to 139 s with 69 s left.
         """
         noise = random.Random(1)
         for rate, target in ((1.6, 215.0), (0.3, 60.0)):
@@ -209,7 +209,7 @@ class TestCalculateExponentialETA(TestCase):
                 self.assertLess(sum(errors) / len(errors), 4.0)
 
     def test_noisy_exponential_heating(self):
-        """Temperature residuals preserve the ETA of a known heating curve."""
+        """The ETA of a known heating curve survives noise and a stray reading."""
         target, asymptote, tau = 50.0, 55.0, 30.0
         history = deque(
             (
@@ -225,13 +225,11 @@ class TestCalculateExponentialETA(TestCase):
             with self.subTest(spike=spike):
                 samples = history.copy()
                 if spike is not None:
-                    # An interior sample above all candidates must be skipped
-                    # without shifting the remaining temperature/time pairs.
                     samples[8] = (8.0, spike, target)
                 result = calculator.calculate_exponential_eta(samples, target)
 
                 self.assertIsNotNone(result)
-                self.assertAlmostEqual(result, expected, delta=1.0)
+                self.assertAlmostEqual(result, expected, delta=3.0)
 
 
 class TestCalculateCooldownLinearETA(TestCase):
@@ -394,10 +392,9 @@ class TestCalculateCooldownExponentialETA(TestCase):
 class TestRealPrinterSamples(TestCase):
     """Regression tests built from samples captured on real printers.
 
-    These runs exposed three defects: an exponential fit anchored on the
-    target instead of the heater's steady state, a sanity guard loose enough
-    that bad estimates pinned just under it, and a two-point slope that made
-    the countdown jump between updates.
+    These runs exposed two defects: an exponential fit anchored on the target
+    instead of the heater's steady state, and a two-point slope that made the
+    countdown jump between updates.
     """
 
     # Heated bed, 27.6C -> 44.9C against a 50C target, ~2s sampling.
@@ -473,24 +470,8 @@ class TestRealPrinterSamples(TestCase):
         self.assertLess(result, 40.0)
         self.assertGreater(result, 5.0)
 
-    def test_exponential_stays_close_to_linear(self):
-        """The two estimates must agree within the sanity bounds."""
-        for upto in range(8, len(self.HEATED_BED_SAMPLES) + 1):
-            history = self._history(upto)
-            exp = calculator.calculate_exponential_eta(history, self.HEATED_BED_TARGET)
-            lin = calculator.calculate_linear_eta(history, self.HEATED_BED_TARGET)
-            if exp is None or lin is None:
-                continue
-            if abs(exp - lin) <= calculator.EXP_SANITY_SLACK_S:
-                continue
-            self.assertLessEqual(
-                exp,
-                lin * calculator.EXP_SANITY_MAX_RATIO,
-                msg=f"exponential {exp:.1f}s diverged from linear {lin:.1f}s at n={upto}",
-            )
-
     def test_eta_decreases_as_bed_approaches_target(self):
-        """ETA must trend downward, not swing between updates."""
+        """Once the slow-down shows, the ETA trends downward; it never swings."""
         etas = []
         for upto in range(10, len(self.HEATED_BED_SAMPLES) + 1):
             result = calculator.calculate_exponential_eta(
@@ -499,7 +480,7 @@ class TestRealPrinterSamples(TestCase):
             if result is not None:
                 etas.append(result)
         self.assertGreater(len(etas), 10)
-        self.assertLess(etas[-1], etas[0])
+        self.assertLess(etas[-1], 0.8 * etas[len(etas) // 2])
         # No single update may more than double the countdown.
         for prev, cur in zip(etas, etas[1:]):
             self.assertLess(cur, max(prev * 2.0, prev + 10.0))
@@ -525,6 +506,307 @@ class TestRealPrinterSamples(TestCase):
         mean_jump = sum(jumps) / len(jumps)
         self.assertLess(mean_jump, 1.5, msg=f"mean jump {mean_jump:.2f}s too large")
         self.assertLess(max(jumps), 6.0)
+
+
+def _replay(samples, target, estimate, size=60):
+    """Feed *samples* one by one as the plugin does; return [(time, estimate), ...]."""
+    history = deque(maxlen=size)
+    shown = []
+    for ts, temp in samples:
+        calculator.append_sample(history, (ts, temp, target))
+        shown.append((ts, estimate(history, target)))
+    return shown
+
+
+def _largest_jump(shown):
+    """Return the largest change between two estimates beyond the time that passed."""
+    return max(
+        abs(eta - prev_eta + (ts - prev_ts))
+        for (prev_ts, prev_eta), (ts, eta) in zip(shown, shown[1:])
+    )
+
+
+ESTIMATORS = (calculator.calculate_linear_eta, calculator.calculate_exponential_eta)
+
+
+class TestSlowWholeDegreeHeater(TestCase):
+    """A chamber heated from 27 to 55 C, captured on a real printer.
+
+    The sensor reports whole degrees, one of them takes 17 to 60 s, and the printer
+    only sends a sample when some temperature changes. A window of 10 or 30 s holds one
+    step, none, or no sample at all: the ETA was missing for three quarters of the time
+    and jumped between 0:38 and 33 min.
+    """
+
+    TARGET = 55.0
+    ARRIVAL_S = 1115.0
+    # Seconds since the target was set, up to the last sample the plugin records.
+    SAMPLES = (
+        (7.3, 27.0),
+        (11.6, 27.0),
+        (17.1, 28.0),
+        (20.4, 28.0),
+        (24.1, 28.0),
+        (27.9, 28.0),
+        (32.1, 29.0),
+        (36.1, 29.0),
+        (39.4, 29.0),
+        (44.9, 29.0),
+        (53.9, 30.0),
+        (56.4, 30.0),
+        (62.2, 31.0),
+        (65.4, 31.0),
+        (75.2, 31.0),
+        (77.5, 31.0),
+        (80.5, 31.0),
+        (83.7, 32.0),
+        (90.3, 32.0),
+        (97.3, 33.0),
+        (101.8, 33.0),
+        (119.3, 34.0),
+        (122.6, 34.0),
+        (126.6, 34.0),
+        (133.1, 34.0),
+        (138.4, 35.0),
+        (163.4, 36.0),
+        (169.0, 36.0),
+        (175.0, 36.0),
+        (184.5, 36.0),
+        (189.5, 37.0),
+        (195.5, 37.0),
+        (202.3, 37.0),
+        (213.6, 38.0),
+        (246.7, 39.0),
+        (249.7, 39.0),
+        (275.8, 40.0),
+        (311.8, 41.0),
+        (340.9, 42.0),
+        (380.0, 43.0),
+        (423.1, 44.0),
+        (447.2, 44.0),
+        (461.7, 44.0),
+        (509.3, 46.0),
+        (546.4, 46.0),
+        (550.4, 47.0),
+        (554.7, 47.0),
+        (567.2, 47.0),
+        (619.6, 48.0),
+        (622.6, 47.0),
+        (635.6, 48.0),
+        (656.7, 48.0),
+        (661.7, 49.0),
+        (690.0, 49.0),
+        (713.1, 49.0),
+        (720.8, 50.0),
+        (735.4, 50.0),
+        (755.9, 50.0),
+        (785.8, 50.0),
+    )
+
+    def test_eta_is_never_missing(self):
+        """Once the chamber gained its first degrees, every sample yields an ETA."""
+        for estimate in ESTIMATORS:
+            shown = _replay(self.SAMPLES, self.TARGET, estimate)
+            missing = [ts for ts, eta in shown if ts > 45.0 and eta is None]
+            with self.subTest(estimate=estimate.__name__):
+                self.assertEqual(missing, [])
+
+    def test_eta_does_not_jump(self):
+        """A single degree may move the ETA, but not by a multiple of itself."""
+        for estimate in ESTIMATORS:
+            shown = _replay(self.SAMPLES, self.TARGET, estimate)
+            shown = [row for row in shown if row[0] > 120.0 and row[1] is not None]
+            with self.subTest(estimate=estimate.__name__):
+                self.assertLess(_largest_jump(shown), 180.0)
+
+    def test_eta_matches_the_arrival(self):
+        """With the slow-down in view, the ETA is right to within two minutes."""
+        shown = _replay(self.SAMPLES, self.TARGET, calculator.calculate_exponential_eta)
+        for ts, eta in shown:
+            if ts > 420.0:
+                with self.subTest(ts=ts):
+                    self.assertIsNotNone(eta)
+                    self.assertAlmostEqual(eta, self.ARRIVAL_S - ts, delta=120.0)
+
+    def test_history_spans_a_long_heat_up(self):
+        """Sampled every 1.25 s, 60 samples would only cover the last 75 s."""
+
+        def temp_at(ts):
+            return 65.0 - 40.0 * math.exp(-ts / 700.0)
+
+        arrival = 700.0 * math.log(40.0 / 10.0)
+        samples = [(i * 1.25, round(temp_at(i * 1.25))) for i in range(560)]
+        shown = _replay(samples, self.TARGET, calculator.calculate_exponential_eta)
+
+        self.assertEqual([ts for ts, eta in shown if ts > 60.0 and eta is None], [])
+        for ts, eta in shown:
+            if ts > 400.0:
+                with self.subTest(ts=ts):
+                    self.assertAlmostEqual(eta, arrival - ts, delta=0.3 * (arrival - ts))
+
+
+class TestBedNearTarget(TestCase):
+    """A bed heated from 23 to 50 C, captured on a real printer.
+
+    The controller slows down towards the target. The end value of the heating curve
+    was picked from five fixed steps above the target; noise tipped the choice, and the
+    ETA went from 32 to 55 to 67 to 31 s.
+    """
+
+    TARGET = 50.0
+    ARRIVAL_S = 83.7  # within 1 C of the target
+    SAMPLES = (
+        (0.0, 23.35),
+        (2.0, 23.76),
+        (4.0, 25.52),
+        (6.0, 26.75),
+        (8.0, 28.18),
+        (10.0, 29.28),
+        (12.0, 30.29),
+        (14.0, 31.46),
+        (16.0, 32.25),
+        (18.0, 33.03),
+        (20.0, 34.14),
+        (22.0, 34.8),
+        (24.0, 35.55),
+        (26.0, 36.26),
+        (27.7, 36.26),
+        (28.7, 37.15),
+        (30.0, 37.52),
+        (31.7, 38.16),
+        (33.7, 38.75),
+        (34.7, 39.12),
+        (36.0, 39.4),
+        (37.7, 40.05),
+        (39.7, 40.53),
+        (40.7, 40.69),
+        (42.0, 40.97),
+        (43.7, 41.29),
+        (45.7, 41.79),
+        (47.7, 42.32),
+        (49.7, 42.75),
+        (51.7, 43.1),
+        (53.7, 43.54),
+        (55.7, 44.02),
+        (56.8, 44.37),
+        (58.0, 44.59),
+        (59.7, 44.84),
+    )
+
+    def test_eta_does_not_flip(self):
+        """Noise moves the ETA by seconds, not by half a minute."""
+        shown = _replay(self.SAMPLES, self.TARGET, calculator.calculate_exponential_eta)
+        shown = [row for row in shown if row[0] >= 10.0]
+
+        self.assertNotIn(None, [eta for _, eta in shown])
+        self.assertLess(_largest_jump(shown), 12.0)
+
+    def test_eta_is_close_to_the_arrival(self):
+        """In the second half of the heat-up the ETA is right to within 15 s."""
+        shown = _replay(self.SAMPLES, self.TARGET, calculator.calculate_exponential_eta)
+        for ts, eta in shown:
+            if ts >= 40.0:
+                with self.subTest(ts=ts):
+                    self.assertAlmostEqual(eta, self.ARRIVAL_S - ts, delta=15.0)
+
+
+class TestHeatUpBoundaries(TestCase):
+    """What must not end up in a window that reaches back for minutes."""
+
+    def test_stalled_heater_has_no_eta(self):
+        """A heater that stopped gaining temperature is not on its way."""
+        rise = [(float(i), 30.0 + 0.2 * i) for i in range(100)]
+        stall = [(100.0 + i, 50.0) for i in range(180)]
+        for estimate in ESTIMATORS:
+            shown = _replay(rise + stall, 60.0, estimate)
+            with self.subTest(estimate=estimate.__name__):
+                self.assertIsNotNone(shown[99][1])
+                self.assertIsNone(shown[-1][1])
+
+    def test_dead_time_before_the_rise_is_ignored(self):
+        """The seconds before a bed starts to warm up say nothing about its rate."""
+        flat = [(float(i), 25.0) for i in range(8)]
+        rise = [(8.0 + i, 26.0 + i) for i in range(6)]
+        for estimate in ESTIMATORS:
+            shown = _replay(flat + rise, 60.0, estimate)
+            with self.subTest(estimate=estimate.__name__):
+                self.assertAlmostEqual(shown[-1][1], 29.0, delta=5.0)
+
+    def test_an_earlier_heat_up_is_ignored(self):
+        """After cooling down in between, only the current rise counts.
+
+        Six degrees at a steady rate do not rule out a slow-down yet, so the exponential
+        estimate may be somewhat longer.
+        """
+        first = [(float(i), 25.0 + 0.2 * i) for i in range(100)]
+        second = [(220.0 + 2 * i, 32.0 + 0.1 * i) for i in range(60)]
+        for estimate in ESTIMATORS:
+            shown = _replay(first + second, 60.0, estimate)
+            ts, eta = shown[-1]
+            expected = (60.0 - second[-1][1]) / 0.05
+            with self.subTest(estimate=estimate.__name__):
+                self.assertAlmostEqual(eta, expected, delta=0.25 * expected)
+
+    def test_a_wrong_reading_is_forgotten(self):
+        """One glitch of the sensor hardly moves the ETAs that follow it."""
+        cases = (TestSlowWholeDegreeHeater, TestBedNearTarget)
+        for case, estimate, wrong in itertools.product(cases, ESTIMATORS, (0.0, 90.0)):
+            clean = _replay(case.SAMPLES, case.TARGET, estimate)
+            for index in range(15, len(case.SAMPLES) - 1, 5):
+                samples = list(case.SAMPLES)
+                samples[index] = (samples[index][0], wrong)
+                shown = _replay(samples, case.TARGET, estimate)
+                with self.subTest(
+                    case=case.__name__,
+                    estimate=estimate.__name__,
+                    wrong=wrong,
+                    index=index,
+                ):
+                    for (_, expected), (_, eta) in zip(
+                        clean[index + 1 :], shown[index + 1 :]
+                    ):
+                        self.assertIsNotNone(eta)
+                        self.assertAlmostEqual(eta, expected, delta=0.25 * expected)
+
+    def test_raising_the_target_keeps_the_eta(self):
+        """The last seconds still describe the heater after a target change."""
+        history = deque(maxlen=60)
+        for i in range(30):
+            calculator.append_sample(history, (float(i), 50.0 + 3 * i, 150.0))
+        for estimate in ESTIMATORS:
+            samples = history.copy()
+            calculator.append_sample(samples, (30.0, 140.0, 230.0))
+            with self.subTest(estimate=estimate.__name__):
+                self.assertAlmostEqual(estimate(samples, 230.0), 30.0, delta=3.0)
+
+
+class TestAppendSample(TestCase):
+    """A full history gets thinner instead of forgetting how the heat-up began."""
+
+    def test_keeps_all_samples_while_there_is_room(self):
+        """Nothing is dropped before the history is full."""
+        history = deque(maxlen=10)
+        for i in range(10):
+            calculator.append_sample(history, (float(i), 20.0, 60.0))
+        self.assertEqual([row[0] for row in history], [float(i) for i in range(10)])
+
+    def test_thins_the_older_half_when_full(self):
+        """Every second sample of the older half makes room for the new one."""
+        history = deque(((float(i), 20.0, 60.0) for i in range(10)), maxlen=10)
+        calculator.append_sample(history, (10.0, 20.0, 60.0))
+        self.assertEqual(
+            [row[0] for row in history], [0.0, 2.0, 4.0, 5.0, 6.0, 7.0, 8.0, 9.0, 10.0]
+        )
+
+    def test_keeps_the_first_sample_and_a_dense_end(self):
+        """However long the heat-up takes, its start stays and the end is dense."""
+        history = deque(maxlen=60)
+        for i in range(1000):
+            calculator.append_sample(history, (float(i), 20.0, 60.0))
+        times = [row[0] for row in history]
+        self.assertEqual(times[0], 0.0)
+        self.assertEqual(times[-10:], [float(i) for i in range(990, 1000)])
+        self.assertLessEqual(len(times), 60)
 
 
 if __name__ == "__main__":

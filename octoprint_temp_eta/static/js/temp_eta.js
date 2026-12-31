@@ -1790,6 +1790,97 @@ $(() => {
         };
 
         /**
+         * Text for a point of the graph, in the unit of its axis.
+         *
+         * @param {Object} heaterObj - Heater model with its graph buffer.
+         * @param {number} tsMs - Time of the point in epoch milliseconds.
+         * @returns {string[]} Local time, measured and, if set, target temperature;
+         *     nothing for a point that is no longer in the buffer.
+         */
+        self._graphPointLines = (heaterObj, tsMs) => {
+            var point = (heaterObj._history || []).find((p) => p.t * 1000 === tsMs);
+            if (!point) {
+                return [];
+            }
+            var rows = [[gettext("Measured temperature"), point.a]];
+            if (point.tg > 0) {
+                rows.push([gettext("Target temperature"), point.tg]);
+            }
+            var unit = self._effectiveThresholdUnit() === "f" ? "°F" : "°C";
+            return [
+                new Date(tsMs).toTimeString().slice(0, 8),
+                ...rows.map(
+                    ([label, tempC]) =>
+                        `${label}: ${self._displayTemp(tempC).toFixed(1)}${unit}`
+                )
+            ];
+        };
+
+        // Point of the graph the mouse is on: heater, plot and position in the graph.
+        self._graphPoint = null;
+
+        /** Hide the box of the graph, e.g. when the mouse leaves the line. */
+        self._hideGraphPoint = () => {
+            self._graphPoint = null;
+            $("#temp_eta_graph_tip").hide();
+        };
+
+        /**
+         * Show the box at the point of the graph the mouse is on. The graph moves on with
+         * every reading, so this runs again after each redraw to stay at the point.
+         */
+        self._placeGraphPoint = () => {
+            var {heaterObj, plot, x, y} = self._graphPoint;
+            var lines = self._graphPointLines(heaterObj, x);
+            var at = plot.pointOffset({x: x, y: y});
+            if (lines.length === 0 || at.left < plot.getPlotOffset().left) {
+                self._hideGraphPoint(); // moved out of the graph
+                return;
+            }
+
+            var tip = $("#temp_eta_graph_tip");
+            if (tip.length === 0) {
+                tip = $('<div id="temp_eta_graph_tip"></div>').appendTo("body");
+            }
+            tip.empty().append(lines.map((line) => $("<div></div>").text(line)));
+
+            var chart = plot.getPlaceholder();
+            var origin = chart.offset();
+            // Right of the point, or left of it where the chart ends.
+            var gap = 12;
+            var left = at.left + gap;
+            if (left + tip.outerWidth() > chart.outerWidth()) {
+                left = at.left - gap - tip.outerWidth();
+            }
+            tip.css({
+                left: origin.left + left,
+                top: origin.top + at.top - gap - tip.outerHeight()
+            }).show();
+        };
+
+        /**
+         * Follow the mouse on a chart: Flot reports the nearest point of a line, or none.
+         *
+         * @param {Object} heaterObj - Heater model of the chart.
+         * @param {HTMLElement} el - Element of the chart.
+         */
+        self._bindGraphPoint = (heaterObj, el) => {
+            // nosemgrep: javascript.jquery.security.audit.jquery-insecure-selector.jquery-insecure-selector -- el is a DOM element from getElementById, not a user-controlled string
+            $(el)
+                .off("plothover.temp_eta")
+                .on("plothover.temp_eta", (_event, _pos, item) => {
+                    var plot = self._flotPlots[heaterObj.name];
+                    if (!item || !plot) {
+                        self._hideGraphPoint();
+                        return;
+                    }
+                    var [x, y] = item.datapoint;
+                    self._graphPoint = {heaterObj, plot, x, y};
+                    self._placeGraphPoint();
+                });
+        };
+
+        /**
          * Render (or update) the per-heater Flot temperature-history chart.
          * Replaces the previous hand-rolled SVG graph with OctoPrint's bundled
          * Flot library, matching the look of the OctoPrint-PandaBreath chart.
@@ -1811,14 +1902,21 @@ $(() => {
             }
             heaterObj._lastGraphRenderMs = nowMs;
 
+            var pointShown = self._graphPoint?.heaterObj === heaterObj;
             var el = document.getElementById(`temp_eta_chart_${heaterObj.name}`);
             // Bail out if the chart is not in the DOM yet or has no size (e.g. the
             // history sub-tab has never been shown). A later call will succeed.
             if (!el || !el.offsetWidth || !el.offsetHeight) {
+                if (pointShown) {
+                    self._hideGraphPoint();
+                }
                 return;
             }
 
             if (!self.isHistoricalGraphVisible(heaterObj)) {
+                if (pointShown) {
+                    self._hideGraphPoint();
+                }
                 // Drop any stale plot so it doesn't linger when the heater goes idle.
                 if (self._flotPlots[heaterObj.name]) {
                     try {
@@ -1937,8 +2035,12 @@ $(() => {
                     plot.setData(series);
                     plot.setupGrid();
                     plot.draw();
+                    if (pointShown) {
+                        self._placeGraphPoint();
+                    }
                 } else {
                     self._flotPlots[heaterObj.name] = $.plot(el, series, options);
+                    self._bindGraphPoint(heaterObj, el);
                 }
             } catch (_e) {
                 // Flot can throw if the element is hidden or sized 0 between the
@@ -2228,6 +2330,7 @@ $(() => {
                     : null;
 
                 // Update heater data (avoid redundant KO notifications).
+                heaterObj._etaUpdate = {eta: eta, at: Date.now()};
                 if (prevEta !== eta) {
                     heaterObj.eta(eta);
                 }
@@ -2449,6 +2552,29 @@ $(() => {
          * @returns {boolean} true if ETA should be shown to the user
          */
         self.isETAVisible = (eta) => eta !== null && eta !== undefined && eta >= 1;
+
+        /**
+         * Let the countdowns run on between two updates from the server.
+         *
+         * Some printers only report a temperature that changed, so a chamber may go
+         * without an update for half a minute. When none came for the time one degree
+         * should take, and at least 5 s, the countdown waits for the next one. It never
+         * ends by itself.
+         */
+        self._tickCountdowns = () => {
+            self.heaters().forEach((heater) => {
+                var update = heater._etaUpdate;
+                if (!self.isETAVisible(update.eta)) {
+                    return;
+                }
+                var degrees = Math.abs(
+                    self._effectiveDisplayTargetC(heater) - parseFloat(heater.actual())
+                );
+                var longest = Math.max(5, update.eta / Math.max(1, degrees));
+                var passed = Math.min(longest, (Date.now() - update.at) / 1000);
+                heater.eta(Math.max(1, update.eta - passed));
+            });
+        };
 
         /**
          * CSS class of a countdown: colour band by remaining time, or the state colour.
@@ -2799,11 +2925,15 @@ $(() => {
             }, 150);
         };
 
-        /** OctoPrint callback: set up visibility, subscriptions and graph re-rendering. */
+        /**
+         * OctoPrint callback: set up visibility, subscriptions, the countdown and graph
+         * re-rendering.
+         */
         self.onAfterBinding = () => {
             self._setupVisibilitySubscriptions();
             self._setupExtendedSettingsSubscriptions();
             self._ensureSidebarBound();
+            window.setInterval(self._tickCountdowns, 1000);
 
             // Re-render the charts when the history sub-tab is shown: Flot needs
             // the container laid out (non-zero size) before it can draw. Events

@@ -24,7 +24,7 @@ saving is blocked until invalid values are fixed.
 | Color mode                 | `color_mode`                      | `bands`     | Colour the countdown by remaining time, or fixed colours per state.         |
 | Heating / cooling / idle color | `color_heating`, `color_cooling`, `color_idle` | `#5cb85c`, `#337ab7`, `#777777` | Fixed state colours. |
 | Update interval            | `update_interval`                 | `1.0` s     | How often ETAs are recalculated and sent to the browser.                    |
-| Temperature history size   | `history_size`                    | `60`        | Samples kept per heater for the calculation.                                |
+| Temperature history size   | `history_size`                    | `60`        | Samples kept per heater for the calculation; a long heat-up is thinned out. |
 | Debug logging              | `debug_logging`                   | off         | Throttled diagnostic output in `octoprint.log`.                             |
 
 ### Sound alerts and notifications
@@ -45,7 +45,7 @@ saving is blocked until invalid values are fixed.
 | Setting               | Key                  | Default       | Description                                                                 |
 | --------------------- | -------------------- | ------------- | --------------------------------------------------------------------------- |
 | Enable heating ETA    | `enable_heating_eta` | on            | Calculate and show heating ETAs.                                            |
-| Heating threshold     | `threshold_start`    | `5.0`         | Show the ETA only while the heater is at least this far below its target.  |
+| Heating threshold     | `threshold_start`    | `5.0`         | A countdown starts when the heater is at least this far below its target.   |
 | Threshold unit        | `threshold_unit`     | `octoprint`   | Unit of the threshold: follow OctoPrint, °C or °F.                          |
 | Calculation algorithm | `algorithm`          | `exponential` | `exponential` (tracks the slow-down near the target) or `linear`.           |
 

@@ -2,17 +2,18 @@
 
 All ETA math lives in `octoprint_temp_eta/calculator.py`
 as stateless module-level functions. The plugin class only selects the
-algorithm, feeds it the per-heater history and broadcasts the result — see
+algorithm, feeds it the per-heater history, passes a heating estimate through the
+[countdown](#the-countdown) and broadcasts the result — see
 [Data flow](Development-Guide.md#data-flow).
 
 There are four estimators:
 
-| Function                             | Direction | Model                          | Default window |
-| ------------------------------------ | --------- | ------------------------------ | -------------- |
-| `calculate_linear_eta`               | Heating   | Constant rate (least squares) | 10 s           |
-| `calculate_exponential_eta`          | Heating   | First-order exponential        | 30 s           |
-| `calculate_cooldown_linear_eta`      | Cooling   | Constant rate (least squares) | 60 s           |
-| `calculate_cooldown_exponential_eta` | Cooling   | Newton's law of cooling        | 60 s           |
+| Function                             | Direction | Model                         | Window                            |
+| ------------------------------------ | --------- | ----------------------------- | --------------------------------- |
+| `calculate_linear_eta`               | Heating   | Constant rate (least squares) | 10 s, longer until it spans 5 °C  |
+| `calculate_exponential_eta`          | Heating   | First-order exponential       | 10 s, longer until it spans 20 °C |
+| `calculate_cooldown_linear_eta`      | Cooling   | Constant rate (least squares) | 60 s                              |
+| `calculate_cooldown_exponential_eta` | Cooling   | Newton's law of cooling       | 60 s                              |
 
 All functions return the estimated seconds to target, or `None` when no
 trustworthy estimate is possible. The plugin hides ETAs below one second, so
@@ -23,6 +24,32 @@ cooldown history samples are `(timestamp, actual_temp)` tuples. Both are kept
 in bounded `deque`s (see the `history_size` setting). Windows are anchored to
 the **newest sample timestamp**, not the wall clock, so stale histories don't
 silently shrink to zero usable samples.
+
+## The heating window
+
+Both heating estimators fit the samples of the current rise. No fixed time span suits
+every heater: a nozzle gains 10 °C in a second, a chamber 1 °C in 40 s. Some printers also
+report whole degrees only, and only when a temperature changed. Ten seconds then hold a
+single step, which looks like a very fast heater, or no sample at all.
+
+`_heating_rows` therefore walks back from the newest sample:
+
+1. The last `window_seconds` (10 s) always count.
+2. The window grows until it spans the rise the model needs: `LINEAR_FIT_RISE_C` (5 °C) or
+   `CURVE_FIT_RISE_C` (20 °C), but at most `MAX_FIT_WINDOW_S` (15 min).
+3. It ends early at a target change and at an earlier heat-up, which shows in readings
+   above those that followed.
+4. The seconds before the temperature starts to rise are cut off.
+
+Before that, every reading becomes the median of itself and its two neighbours
+(`_without_strays`). That leaves a steady rise as it is and removes a single wrong reading.
+
+Both estimators return `None`
+
+- until the heater has gained `MIN_RISE_C` (2 °C), because one step of a whole-degree
+  sensor says little about its rate, and
+- once it stalls, that is, gained no more than `STALL_RISE_C` (0.2 °C) in the time it
+  usually needs for `STALL_DEGREES_C` (5 °C).
 
 ## Linear heating ETA
 
@@ -41,28 +68,23 @@ ETA  = (T_target - T_now) / rate
 `calculate_linear_eta(history, target, window_seconds=10.0)`:
 
 1. Rejects non-finite targets and non-positive windows.
-2. Filters the history to finite samples within the last `window_seconds`
-   (relative to the newest sample) and needs at least 2 of them.
-3. Fits the slope over **all** samples in the window by least squares
-   (`_linear_regression`). An endpoint-only slope lets a single noisy reading,
-   or a PID overshoot dip, swing the rate and make the countdown jump between
-   updates; the regression damps that. Measured on a real bed ramp, this cut
-   the mean change between consecutive updates from 2.1 s to 0.8 s.
-4. Takes the current temperature as the **median of the last three** samples
-   (`_smoothed_last_temp`), so one spurious reading cannot shift the remaining
-   distance. With fewer than three samples the newest value is used as-is,
-   since the median of an even tail would return the stale older reading.
-5. Requires the heater to actually be heating (fitted `rate > 0`) and below
-   target (`target - T_now > 0`); otherwise returns `None`.
+2. Takes the [heating window](#the-heating-window) and fits a line over **all** of its
+   samples by least squares (`_heating_line`). An endpoint-only slope lets a single noisy
+   reading, or a PID overshoot dip, swing the rate and make the countdown jump between
+   updates; the regression damps that.
+3. Takes the current temperature from the line, at most one sensor step (1 °C) off the
+   median of the last three readings (`_near_reading`). The reading of a whole-degree
+   sensor jumps, the line does not.
+4. Requires the heater to actually be heating (fitted `rate > 0`) and below
+   target; otherwise returns `None`.
 
 ### Strengths and limits
 
-- **Fast and robust** — works well during the initial heating ramp where the
-  rate really is nearly constant.
-- **Holds a stale estimate near the target** — real heaters slow down as they
-  approach the setpoint (thermal losses grow with temperature), which the
-  linear model can't see. The countdown can plateau, or briefly rise, while
-  the heater is still making progress.
+- **Simple** — works well for a nozzle and for the initial heating ramp, where the rate
+  really is nearly constant.
+- **Too short for a heater that slows down** — thermal losses grow with the temperature,
+  which the linear model can't see. The countdown plateaus, or briefly rises, while the
+  heater is still making progress.
 
 ## Exponential heating ETA
 
@@ -70,63 +92,76 @@ The default algorithm (`algorithm: "exponential"`). Models the slowdown near
 the target as a first-order exponential approach:
 
 ```text
-T(t) = T_inf - (T_inf - T_0) * e^(-t/tau)
+T(t) = T_end - (T_end - T_0) * e^(-t/tau)
 ```
 
-where `tau` is the thermal time constant and `T_inf` is the steady-state
-temperature the heater is actually heading for. `T_inf` is **not** the target:
-a controller overshoots, so the real asymptote sits above the setpoint.
-Anchoring the fit on the target instead inflates `tau` as the temperature
-closes in, which inflated the ETA — most visibly on heated beds.
+where `tau` is the thermal time constant and `T_end` is the temperature the heater would
+end up at. `T_end` is **not** the target: a heater driven to a target could go clearly
+above it, or it would hardly ever arrive. Anchoring the fit on the target instead inflates
+`tau` as the temperature closes in, and with it the ETA.
 
-### Fit and fallbacks
+### How it works
 
-`calculate_exponential_eta(history, target, window_seconds=30.0)`:
+`calculate_exponential_eta(history, target, window_seconds=10.0)`:
 
-1. Filters the window like the linear variant and drops duplicate
-   timestamps. Fewer than 6 usable samples → **falls back to the linear
-   estimate**.
-2. Returns `None` when already at/above target or when the window shows no
-   meaningful heating (rise ≤ 0.2 °C).
-3. Returns `0.0` when the remaining delta is inside the convergence band
-   `ε = 0.5 °C` (an exponential never mathematically _reaches_ its asymptote,
-   so "arrived" means "within ε").
-4. Estimates the asymptote (`_fit_asymptote`): for each of several candidate
-   margins above the target it fits a line to `ln(T_inf - T)` over time via
-   least squares (`_linear_regression`) and keeps the candidate with the
-   lowest residual sum of squares between reconstructed temperatures and the
-   retained original samples. The slope `b` maps to the time constant
-   `tau = -1/b`. A candidate only counts if it matches the samples better than
-   a straight line does. A heater at full power rises in a straight line, and
-   the candidates end 20 % above the target, too close to describe that: they
-   would see a slow-down that is not there. On a steady 1.6 °C/s ramp to 215 °C
-   the estimate used to jump from 71 s to 139 s with 69 s left.
-5. Sanity-checks the fit — all of these fall back to the linear estimate:
-   - fewer than 6 samples, or a time span under 5 s
-   - no candidate asymptote yields a converging fit (`b >= -1e-4`) that beats
-     the straight line
-   - implausible time constant (`tau > 2000 s`)
-   - any `ValueError`/`ArithmeticError` from the math
-6. Computes the time for `(T_inf - T)` to decay from its current value to the
-   value it holds when `T` reaches the target:
-   `ETA = tau * ln((T_inf - T_now) / (T_inf - T_target))`. Referencing the
-   target this way means the ETA does not depend on closing to within `ε` of
-   the asymptote.
-7. **Spike protection**: the estimate is compared against the linear one and
-   the linear value is returned instead when the two disagree by more than
-   `EXP_SANITY_SLACK_S` (20 s) _and_ by more than `EXP_SANITY_MAX_RATIO`
-   (2.0×) in either direction. The absolute slack keeps short ETAs from being
-   rejected over a meaningless ratio; the ratio catches fits that are not
-   describing the observed heating.
+1. Takes the [heating window](#the-heating-window) and returns `None` under the same
+   conditions as the linear estimate, or when the heater is at or above the target.
+2. Returns `0.0` when no more than 0.5 °C remain.
+3. Fits a curve for each of 41 time constants from 10 s to 45 min (`_heating_curves`). For
+   a given `tau` the model is a straight line over `e^(-t/tau)`, so least squares yields
+   `T_end` directly and measures the error in degrees. Curves that level off less than
+   `MIN_END_MARGIN_C` (4 °C) above the target are left out.
+4. Adds the straight line of the linear estimate as one more candidate. With fewer than
+   6 samples it is the only one.
+5. Averages the ETAs of all candidates, each weighted by how likely it makes the samples
+   (`_blend`).
 
-### Accuracy trade-offs
+The average is what keeps the countdown steady. Until a heater slows down visibly, many
+curves match its samples about equally well and still arrive minutes apart. Picking the
+best match lets noise decide: with five fixed values for `T_end`, the ETA of a bed went from
+32 to 55 to 67 to 31 s within a few updates.
 
-- **More accurate near the target**, where the linear model holds a stale
-  estimate as the heater's rate tapers off. On a heated bed approaching 50 °C,
-  the linear estimate plateaued around 30–36 s while the exponential one
-  counted down 49.8 → 32.8 → 21.3 s.
-- **Needs more data** (≥ 6 samples spanning ≥ 5 s) and degrades to linear
-  when it can't get a trustworthy fit — the user always gets _some_ estimate.
+### Accuracy
+
+Median error of the ETA in the first and in the second half of two recorded heat-ups, which
+are also part of the tests:
+
+| Heat-up                                                   | Linear      | Exponential |
+| --------------------------------------------------------- | ----------- | ----------- |
+| Chamber, 27 to 55 °C in 19 min, reported in whole degrees | 63 % / 34 % | 51 % / 9 %  |
+| Bed, 23 to 50 °C in 84 s                                  | 48 % / 24 % | 16 % / 18 % |
+
+At the start of a heat-up nothing in the samples shows yet how much the heater will slow
+down. The first ETAs are therefore too short, most of all for a chamber: after its first
+4 °C the one above showed 9 min with 17 min to go. They get longer once the slow-down
+shows.
+
+## The countdown
+
+The heating estimators know the samples of the moment, but not what they said before. With
+a sensor that reports whole degrees, a single step moves the estimate for a chamber by
+minutes, and while the reading swings between two degrees there may be no estimate at all.
+`Countdown` in `octoprint_temp_eta/countdown.py` stands between them and the display, one
+object per heat-up:
+
+- It runs down on its own and moves towards each new estimate, so that it shows an average
+  over the last fifth of the heating time so far (`AVERAGED_SHARE`). After 20 s of heating
+  a nozzle, that is 4 s; after 10 min of heating a chamber, 2 min.
+- The average is taken over the logarithms: an estimate of twice the real time and one of
+  half of it cancel each other out.
+- Without an estimate it runs on for the same fifth, at least `MIN_BRIDGE_S` (10 s). After
+  that it ends, so a heater that stands still does not count down to zero.
+- Below `MIN_ETA_S` (1 s) nothing is shown.
+
+Effect on 10 recorded chamber heat-ups with the exponential estimate, compared with showing
+every estimate as it is and hiding it in the last 5 °C:
+
+|                                               | Without | With  |
+| --------------------------------------------- | ------- | ----- |
+| Time without an ETA after the first one       | 32 %    | 0 %   |
+| Largest jump, on average                      | 240 s   | 42 s  |
+| Mean error in the first half of the heat-up   | 191 s   | 214 s |
+| Mean error in the second half                 | 58 s    | 28 s  |
 
 ## Linear cooldown ETA
 
@@ -172,27 +207,36 @@ observed while the heater is off (see `_get_cooldown_ambient_c` in
 The plugin (not the calculator) decides _when_ an estimate is computed and
 shown — see [Data flow](Development-Guide.md#data-flow) for the full pipeline:
 
-- Heating samples are recorded only while a heater has an active target and
-  is more than `threshold_start` degrees below it; holding at temperature
-  records nothing, so the fit window always reflects an actual ramp.
+- Heating samples are recorded only while the countdown of a heater is running. It starts
+  when the heater is at least `threshold_start` degrees below its target and ends within
+  0.2 °C of it. Holding at temperature records nothing, so the fit window always reflects
+  an actual ramp, and a sensor swinging around the target starts no new countdown.
+- A full history gets **thinner instead of shorter** (`append_sample`): every second sample
+  of its older half makes room. Sampled once per second, the last 60 would only cover a
+  minute, in which a chamber gains a degree or two. Thinned out, they reach back a minute
+  and a half, and the first sample of the heat-up stays.
+- A heater that is switched on again starts with an empty history.
 - Cooldown samples are kept in a **separate history** that is cleared on the
   heating → off transition, so old pre-heat data never pollutes the cooling
   fit.
+- Between two updates the **browser counts down on its own**. Without news from the printer
+  for the time the next degree should take, and at least 5 s, the countdown waits.
 - ETAs under 1 second are suppressed, and heaters not present in the active
   printer profile are skipped entirely.
 
 ### Edge cases
 
-- **Target changes mid-heat**: history is _not_ cleared; the window (10/30 s)
-  ages the old ramp out quickly, and the persistence backoff schedule is
+- **Target changes mid-heat**: history is _not_ cleared. The last 10 s still describe the
+  heater, so the ETA for the new target is there at once; anything older than that only
+  counts if it belongs to the new target. The persistence backoff schedule is
   reset (`target_change`) so fresh data is persisted soon.
-- **Stalled heating**: no temperature rise in the window → `None` → the UI
-  shows the idle state instead of a frozen countdown.
+- **Stalled heating**: see [the heating window](#the-heating-window) → `None` → once the
+  [countdown](#the-countdown) gives up waiting, the UI shows the idle state.
 - **Overshoot / already there**: `remaining <= 0` → `None` (heating) or
   `T_now <= goal` → `None` (cooling).
 - **Bad samples**: non-finite timestamps/temperatures are filtered out before
-  fitting; math errors inside a fit degrade to the simpler estimator instead
-  of raising into OctoPrint's callback thread.
+  fitting, a single wrong reading while heating is smoothed out, and a math error in the
+  cooldown fit yields `None` instead of raising into OctoPrint's callback thread.
 
 ## Configuration
 
@@ -203,7 +247,7 @@ Real settings that influence the algorithms (see
 plugins:
   temp_eta:
     algorithm: "exponential" # or "linear" (heating only)
-    threshold_start: 5.0 # start showing ETA within this delta (°C)
+    threshold_start: 5.0 # degrees below the target a countdown starts at (°C)
     update_interval: 1.0 # seconds between frontend updates
     history_size: 60 # samples kept per heater
     enable_cooldown_eta: true
@@ -214,14 +258,12 @@ plugins:
 
 ## Performance
 
-Both heating estimators run inside OctoPrint's temperature callback
-(~2 Hz), so they are deliberately allocation-light and pure Python — no
-numpy/scipy dependency:
+Both heating estimators run inside OctoPrint's temperature callback, once per
+`update_interval` for every heater on its way to a target. They are pure Python, with no
+numpy/scipy dependency. Measured on a Raspberry Pi 4 with a full history of 60 samples:
 
-- **Linear**: one filtered pass over ≤ `history_size` samples, then O(1)
-  endpoint math.
-- **Exponential**: one filtered pass plus a least-squares fit over the ≤ 60
-  windowed samples; well under a millisecond on a Raspberry Pi class device.
+- **Linear**: 0.3 ms
+- **Exponential**: 4 ms
 
 ## Testing
 

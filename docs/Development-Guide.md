@@ -45,6 +45,7 @@ CI runs the tests on OctoPrint 1.x and 2.x with every supported Python version (
 | --------------------------------------------- | ------------------------------------------------------------------------------- |
 | `octoprint_temp_eta/__init__.py`              | Plugin: printer callback, history, ETA broadcast, persistence, settings, SimpleAPI. |
 | `octoprint_temp_eta/calculator.py`            | Stateless ETA estimators (linear and exponential, heating and cool-down).       |
+| `octoprint_temp_eta/countdown.py`             | Evens out the heating estimates and bridges missing ones.                       |
 | `octoprint_temp_eta/mqtt_publisher.py`        | Per-heater MQTT publishing and state-change detection.                          |
 | `octoprint_temp_eta/mqttcore.py`              | Shared MQTT plumbing; identical in Spool Manager Extended and Maintenance Manager Pro Plus. |
 | `octoprint_temp_eta/static/js/temp_eta.js`    | Knockout view model: navbar, sidebar, tab, graphs, sounds, toasts, settings validation. |
@@ -148,16 +149,18 @@ For every heater entry in the callback data (any `Mapping`, so frozendict
 printer state works too):
 
 - **Active target** (`target > 0`): a `(timestamp, actual, target)` sample is
-  appended to the heating history — but only while the heater is more than
-  `threshold_start` below target and not merely holding (±0.2 °C). This keeps
-  the fit window full of actual ramp data.
+  appended to the heating history — but only while the countdown of the heater is running
+  (`_is_counting_down`): from at least `threshold_start` below the target until it is
+  within 0.2 °C of it. This keeps the fit window full of actual ramp data. When a heater is
+  switched on again, its heating history starts empty.
 - **Target off** (`target <= 0`): a `(timestamp, actual)` sample goes to the
   separate **cooldown history**. On the heating→off transition that history
   is cleared first, so the cooling fit never sees pre-heat samples. While
   off, the plugin also learns a per-heater ambient baseline (lowest observed
   temperature) for ambient-mode cooldown.
 
-Both histories are bounded deques (`history_size` samples).
+Both histories are bounded deques (`history_size` samples). The heating history gets thinner
+when it is full (`calculator.append_sample`), so it reaches back further.
 
 #### 3. Update gate
 
@@ -170,7 +173,8 @@ A shared cadence gate (checked atomically) allows one broadcast round per
 heater (see [Algorithms](Algorithms.md) for the math):
 
 - heating: `calculate_linear_eta` or `calculate_exponential_eta` per the
-  `algorithm` setting, only when `target - actual >= threshold_start`
+  `algorithm` setting, only while the countdown of the heater is running; its `Countdown`
+  object evens the estimates out
 - cooling: threshold or ambient mode via the cooldown estimators
 - ETAs under 1 s are suppressed
 
@@ -221,8 +225,8 @@ long heat-up doesn't lose the fit data:
   (`persist_max_json_bytes`, oldest samples trimmed first).
 - A dirty flag plus epoch counter ensures a persist never clears the dirty
   state of samples that arrived mid-write.
-- On load, samples older than 180 s are discarded — the estimators only need
-  the recent window anyway.
+- On load, samples older than 15 min are discarded — the estimators look back no further
+  (`MAX_FIT_WINDOW_S`).
 
 On `Disconnected` / `Error` / `Shutdown` events the current history is
 persisted, then in-memory histories and frontend ETAs are cleared.
@@ -247,9 +251,16 @@ observables (`eta`, `etaKind`, `actual`, `target`, `cooldownTarget`,
 actually changed to avoid redundant re-renders. Progress bars derive their
 percentage from the captured `startTemp → target` span.
 
+A timer lets the countdowns run on between two updates (`_tickCountdowns`), because some
+printers only report a temperature that changed. It starts from the last `eta_update`, waits
+when none arrives for the time one degree should take, and never ends a countdown: only the
+server does, so sounds and toasts are not affected.
+
 The historical graph keeps its own client-side sample buffer (pruned to the
 configured window with a moving start index instead of `shift()`), rendered
-via OctoPrint's bundled Flot at most once per second per heater.
+via OctoPrint's bundled Flot at most once per second per heater. The values shown
+for the point under the mouse (`_placeGraphPoint`) are placed again after every
+redraw, because the graph moves on while the mouse rests.
 
 
 ### Error Handling
@@ -307,8 +318,9 @@ Push messages to the browser (`onDataUpdaterPluginMessage`, plugin id `temp_eta`
 
 ## Testing
 
-`tests/test_calculator.py` covers the estimators (including the fallbacks and the spike
-protection), `tests/test_mqtt_publisher.py` and `tests/test_mqttcore.py` the MQTT path, and
+`tests/test_calculator.py` covers the estimators, among others with heat-ups recorded on real
+printers, `tests/test_countdown.py` what is made of them for the display,
+`tests/test_mqtt_publisher.py` and `tests/test_mqttcore.py` the MQTT path, and
 `tests/test_print_temp_eta.py` the plugin behaviour.
 
 ## Translations
