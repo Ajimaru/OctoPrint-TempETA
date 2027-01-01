@@ -40,7 +40,8 @@ instance name** off.
 | `{active_topic}/status`               | `online` while OctoPrint runs, `offline` after it stopped (always retained). |
 
 The state follows a new target at once, also while there is no ETA yet: a chamber takes
-about a minute to get its first one.
+about a minute to get its first one. With **Hide ETA while printing** on, `eta_seconds` and
+`eta_kind` are `null` during a print; temperatures and state go on.
 
 ETA update:
 

@@ -90,6 +90,14 @@ chamber.
 Yes, enable **Hide ETA while printing**. With it off (default), an ETA is shown whenever the
 target is set at least the heating threshold above the current temperature.
 
+During a print the tab and the sidebar then show a note instead of the countdowns, the
+navbar shows nothing, and there are no sounds or messages. The **Historical graph** keeps
+running, and MQTT still gets the temperatures, only without an ETA.
+
+<img src="../assets/img/hidden_tab.png" width="560" alt="Tab during a print with the note that the countdown is hidden">
+
+<img src="../assets/img/hidden_sidebar.png" width="300" alt="Sidebar during a print with the note that the countdown is hidden">
+
 ### The countdown never shows up
 
 Check that the plugin and the heating ETA are enabled, that the heater is far enough below

@@ -2092,82 +2092,103 @@ def test_on_printer_add_temperature_records_sample_and_triggers_update(
     assert _get_attr(plugin_any, _member("history_dirty")) is True
 
 
-def test_on_printer_add_temperature_suppresses_while_printing_and_clears_once(
+def _hide_while_printing(temp_eta_plugin: Any, printing: bool) -> list[dict[str, Any]]:
+    """Switch "Hide ETA while printing" on and return the payloads the browser gets."""
+    settings = cast(DummySettings, _get_attr(temp_eta_plugin, _member("settings")))
+    settings.set(["suppress_while_printing"], True)
+    settings.set(["update_interval"], 0.0)
+    _set_attr(temp_eta_plugin, _member("active_profile_id"), "default")
+    _set_attr(temp_eta_plugin, _member("printer"), DummyPrinter(printing=printing))
+    _set_attr(temp_eta_plugin, _member("maybe_persist_history"), lambda now: None)
+    pm = cast(DummyPluginManager, _get_attr(temp_eta_plugin, _member("plugin_manager")))
+    pm.messages.clear()
+    return cast(list[dict[str, Any]], pm.messages)
+
+
+def _heat_up(monkeypatch: pytest.MonkeyPatch, temp_eta_plugin: Any, start: int) -> None:
+    """Heat the hotend by 2 C per second for 20 s, from 20 C at 100 s."""
+    for second in range(start, start + 20):
+        _set_time(monkeypatch, 100.0 + second)
+        temp_eta_plugin.on_printer_add_temperature(
+            {"tool0": {"actual": 20.0 + 2 * second, "target": 200.0}}
+        )
+
+
+def test_hidden_eta_still_sends_temperatures(
     monkeypatch: pytest.MonkeyPatch, temp_eta_plugin: Any
 ) -> None:
-    """Test on printer add temperature suppresses while printing and clears once."""
-    plugin_any = cast(Any, temp_eta_plugin)
-    _set_time(monkeypatch, 100.0)
+    """The graph goes on during a print: every update has temperatures, but no ETA."""
+    messages = _hide_while_printing(temp_eta_plugin, printing=True)
 
-    _get_attr(plugin_any, _member("settings")).set(["enabled"], True)
-    _get_attr(plugin_any, _member("settings")).set(["suppress_while_printing"], True)
-    _get_attr(plugin_any, _member("settings")).set(["update_interval"], 0.0)
+    _heat_up(monkeypatch, temp_eta_plugin, 0)
 
-    _set_attr(plugin_any, _member("printer"), DummyPrinter(printing=True))
-    _set_attr(plugin_any, _member("suppressing_due_to_print"), False)
-
-    # Seed some state so clear messages are sent.
-    _set_attr(
-        temp_eta_plugin,
-        _member("temp_history"),
-        {"tool0": deque([(1.0, 10.0, 50.0)], maxlen=60)},
-    )
-
-    _set_attr(
-        plugin_any,
-        _member("calculate_and_broadcast_eta"),
-        lambda _data: (_ for _ in ()).throw(
-            AssertionError("should not compute while suppressed")
-        ),
-    )
-
-    pm = cast(DummyPluginManager, _get_attr(plugin_any, _member("plugin_manager")))
-    before = len(pm.messages)
-    temp_eta_plugin.on_printer_add_temperature(
-        {"tool0": {"actual": 20.0, "target": 40.0}}
-    )
-    after_first = len(pm.messages)
-
-    assert _get_attr(plugin_any, _member("suppressing_due_to_print")) is True
-    assert after_first > before
-
-    # Second call: still suppressed, should not clear again.
-    temp_eta_plugin.on_printer_add_temperature(
-        {"tool0": {"actual": 21.0, "target": 41.0}}
-    )
-    assert len(pm.messages) == after_first
+    payloads = [message["payload"] for message in messages]
+    assert [payload["actual"] for payload in payloads] == [
+        20.0 + 2 * second for second in range(20)
+    ]
+    assert {payload["target"] for payload in payloads} == {200.0}
+    assert {payload["eta"] for payload in payloads} == {None}
+    assert {payload["eta_kind"] for payload in payloads} == {None}
+    assert {payload["eta_hidden"] for payload in payloads} == {True}
 
 
-def test_on_printer_add_temperature_unsuppresses_when_job_not_active(
+def test_hidden_eta_is_back_right_after_the_print(
     monkeypatch: pytest.MonkeyPatch, temp_eta_plugin: Any
 ) -> None:
-    """Test on printer add temperature unsuppresses when job not active."""
-    plugin_any = cast(Any, temp_eta_plugin)
-    _set_time(monkeypatch, 100.0)
+    """The estimate goes on unseen, so the first update after the print has an ETA."""
+    messages = _hide_while_printing(temp_eta_plugin, printing=True)
+    _heat_up(monkeypatch, temp_eta_plugin, 0)
+    messages.clear()
 
-    _get_attr(plugin_any, _member("settings")).set(["enabled"], True)
-    _get_attr(plugin_any, _member("settings")).set(["suppress_while_printing"], True)
-    _get_attr(plugin_any, _member("settings")).set(["threshold_start"], 5.0)
-    _get_attr(plugin_any, _member("settings")).set(["update_interval"], 0.0)
-    _get_attr(plugin_any, _member("settings")).set(["enable_heating_eta"], True)
+    _set_attr(temp_eta_plugin, _member("printer"), DummyPrinter(printing=False))
+    _heat_up(monkeypatch, temp_eta_plugin, 20)
 
-    # Not printing anymore.
-    _set_attr(plugin_any, _member("printer"), DummyPrinter(printing=False))
-    _set_attr(plugin_any, _member("suppressing_due_to_print"), True)
+    first = messages[0]["payload"]
+    assert first["eta_hidden"] is False
+    assert first["eta_kind"] == "heating"
+    assert first["eta"] == pytest.approx(70.0, abs=5.0)
 
-    called: list[Any] = []
-    _set_attr(
-        plugin_any,
-        _member("calculate_and_broadcast_eta"),
-        called.append,
+
+def test_eta_is_not_hidden_without_the_setting(
+    monkeypatch: pytest.MonkeyPatch, temp_eta_plugin: Any
+) -> None:
+    """With the setting off, a print changes nothing."""
+    messages = _hide_while_printing(temp_eta_plugin, printing=True)
+    _get_attr(temp_eta_plugin, _member("settings")).set(
+        ["suppress_while_printing"], False
     )
-    _set_attr(plugin_any, _member("maybe_persist_history"), lambda now: None)
 
-    temp_eta_plugin.on_printer_add_temperature(
-        {"tool0": {"actual": 20.0, "target": 40.0}}
-    )
-    assert _get_attr(plugin_any, _member("suppressing_due_to_print")) is False
-    assert called
+    _heat_up(monkeypatch, temp_eta_plugin, 0)
+
+    last = messages[-1]["payload"]
+    assert last["eta_hidden"] is False
+    assert last["eta"] is not None
+
+
+def test_hidden_eta_keeps_mqtt_up_to_date(
+    monkeypatch: pytest.MonkeyPatch, temp_eta_plugin: Any
+) -> None:
+    """MQTT gets the temperatures and the phase during a print, but no ETA."""
+    _hide_while_printing(temp_eta_plugin, printing=True)
+    published: list[dict[str, Any]] = []
+
+    class Publisher:
+        """Collects what would go to the broker."""
+
+        def publish_eta_update(self, **values: Any) -> None:
+            """Note one update."""
+            published.append(values)
+
+    _set_attr(temp_eta_plugin, _member("mqtt_publisher"), Publisher())
+
+    _heat_up(monkeypatch, temp_eta_plugin, 0)
+
+    assert len(published) == 20
+    assert published[-1]["actual"] == 58.0
+    assert published[-1]["target"] == 200.0
+    assert published[-1]["phase"] == "heating"
+    assert published[-1]["eta"] is None
+    assert published[-1]["eta_kind"] is None
 
 
 def test_on_printer_add_temperature_updates_ambient_baseline_when_lower(
@@ -3687,37 +3708,6 @@ def test_broadcast_filters_unsupported_heaters(
     assert "chamber" not in heaters
 
 
-def test_suppress_while_printing_clears_once(
-    monkeypatch: pytest.MonkeyPatch, temp_eta_plugin: Any
-) -> None:
-    """When suppression is enabled, the plugin clears UI once and stops sending ETAs."""
-    p_any = cast(Any, temp_eta_plugin)
-    _set_attr(p_any, _member("printer"), DummyPrinter(printing=True))
-    settings = cast(DummySettings, _get_attr(p_any, _member("settings")))
-    settings.set(["suppress_while_printing"], True)
-
-    _set_time(monkeypatch, 100.0)
-    _get_attr(temp_eta_plugin, _member("temp_history"))["tool0"] = deque(maxlen=60)
-    _get_attr(temp_eta_plugin, _member("temp_history"))["bed"] = deque(maxlen=60)
-
-    temp_eta_plugin.on_printer_add_temperature(
-        {"tool0": {"actual": 10.0, "target": 50.0}}
-    )
-
-    pm = cast(DummyPluginManager, _get_attr(p_any, _member("plugin_manager")))
-    # Should have emitted clear messages for known heaters.
-    clears = [m for m in pm.messages if m["payload"].get("eta") is None]
-    assert clears
-
-    before = len(pm.messages)
-    # Second callback while still printing should not spam additional clears.
-    _set_time(monkeypatch, 101.0)
-    temp_eta_plugin.on_printer_add_temperature(
-        {"tool0": {"actual": 12.0, "target": 50.0}}
-    )
-    assert len(pm.messages) == before
-
-
 def test_persist_and_restore_profile_history(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
@@ -4113,14 +4103,6 @@ def test_on_event_error_persists_then_clears(
     assert len(_get_attr(temp_eta_plugin, _member("cooldown_history"))["tool0"]) == 0
 
 
-def test_on_event_print_started_resets_suppression_flag(temp_eta_plugin: Any) -> None:
-    """Test on event print started resets suppression flag."""
-    p_any = cast(Any, temp_eta_plugin)
-    _set_attr(p_any, _member("suppressing_due_to_print"), True)
-    temp_eta_plugin.on_event("PrintStarted", {})
-    assert _get_attr(p_any, _member("suppressing_due_to_print")) is False
-
-
 def test_settings_migration_removes_broker_settings(temp_eta_plugin: Any) -> None:
     """Migration to version 2 removes the plugin's own broker settings."""
     p_any = cast(Any, temp_eta_plugin)
@@ -4344,43 +4326,6 @@ def test_broadcast_includes_cooldown_eta_when_target_is_zero(
     if payload.get("eta_kind") == "cooling":
         assert payload.get("cooldown_target") is not None
         assert payload.get("eta") is not None
-
-
-def test_suppress_while_printing_clears_once_and_stops_updates(
-    monkeypatch: pytest.MonkeyPatch, temp_eta_plugin: Any
-) -> None:
-    """Test suppress while printing clears once and stops updates."""
-    settings = cast(DummySettings, _get_attr(temp_eta_plugin, _member("settings")))
-    settings.set(["suppress_while_printing"], True)
-    _set_attr(temp_eta_plugin, _member("printer"), DummyPrinter(printing=True))
-
-    # Ensure we don't trigger profile-switch clear noise.
-    _set_attr(temp_eta_plugin, _member("active_profile_id"), "default")
-
-    # Pre-populate known heater keys so clear messages are observable.
-    _set_attr(
-        temp_eta_plugin,
-        _member("temp_history"),
-        {"tool0": deque([(1.0, 20.0, 200.0), (2.0, 21.0, 200.0)], maxlen=60)},
-    )
-
-    pm = cast(DummyPluginManager, _get_attr(temp_eta_plugin, _member("plugin_manager")))
-
-    _set_time(monkeypatch, 100.0)
-    temp_eta_plugin.on_printer_add_temperature(
-        {"tool0": {"actual": 25.0, "target": 200.0}}
-    )
-    first_count = len(pm.messages)
-    assert first_count >= 1
-    # Suppression should prevent recording new data.
-    assert len(_get_attr(temp_eta_plugin, _member("temp_history"))["tool0"]) == 0
-
-    _set_time(monkeypatch, 101.0)
-    temp_eta_plugin.on_printer_add_temperature(
-        {"tool0": {"actual": 30.0, "target": 200.0}}
-    )
-    # No additional clears while suppression remains active.
-    assert len(pm.messages) == first_count
 
 
 def test_broadcast_sends_only_supported_heaters(

@@ -1,14 +1,14 @@
 # Translations template for PROJECT.
-# Copyright (C) 2026 The OctoPrint Project
+# Copyright (C) 2027 The OctoPrint Project
 # This file is distributed under the same license as the PROJECT project.
-# FIRST AUTHOR <EMAIL@ADDRESS>, 2026.
+# FIRST AUTHOR <EMAIL@ADDRESS>, 2027.
 #
 #, fuzzy
 msgid ""
 msgstr ""
 "Project-Id-Version: PROJECT VERSION\n"
 "Report-Msgid-Bugs-To: i18n@octoprint.org\n"
-"POT-Creation-Date: 2026-12-31 18:58+0100\n"
+"POT-Creation-Date: 2027-01-01 14:08+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -17,7 +17,7 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Generated-By: Babel 2.18.0\n"
 
-#: octoprint_temp_eta/__init__.py:2224
+#: octoprint_temp_eta/__init__.py:2193
 #: octoprint_temp_eta/templates/temp_eta_navbar.jinja2:26
 #: octoprint_temp_eta/templates/temp_eta_settings.jinja2:21
 #: octoprint_temp_eta/templates/temp_eta_settings.jinja2:521
@@ -26,12 +26,12 @@ msgstr ""
 #: octoprint_temp_eta/templates/temp_eta_settings.jinja2:545
 #: octoprint_temp_eta/templates/temp_eta_settings.jinja2:548
 #: octoprint_temp_eta/templates/temp_eta_settings.jinja2:550
-#: octoprint_temp_eta/templates/temp_eta_tab.jinja2:66
-#: octoprint_temp_eta/templates/temp_eta_tab.jinja2:112
+#: octoprint_temp_eta/templates/temp_eta_tab.jinja2:73
+#: octoprint_temp_eta/templates/temp_eta_tab.jinja2:119
 msgid "Temperature ETA"
 msgstr ""
 
-#: octoprint_temp_eta/__init__.py:2522
+#: octoprint_temp_eta/__init__.py:2491
 #: octoprint_temp_eta/templates/temp_eta_settings.jinja2:549
 msgid "Defaults restored."
 msgstr ""
@@ -121,37 +121,37 @@ msgstr ""
 msgid "2 – exactly once"
 msgstr ""
 
-#: octoprint_temp_eta/static/js/temp_eta.js:813
+#: octoprint_temp_eta/static/js/temp_eta.js:815
 msgid "state changes of every heater"
 msgstr ""
 
-#: octoprint_temp_eta/static/js/temp_eta.js:817
+#: octoprint_temp_eta/static/js/temp_eta.js:819
 msgid "online / offline, always retained"
 msgstr ""
 
-#: octoprint_temp_eta/static/js/temp_eta.js:1805
-#: octoprint_temp_eta/static/js/temp_eta.js:1972
+#: octoprint_temp_eta/static/js/temp_eta.js:1807
+#: octoprint_temp_eta/static/js/temp_eta.js:1974
 msgid "Measured temperature"
 msgstr ""
 
-#: octoprint_temp_eta/static/js/temp_eta.js:1807
-#: octoprint_temp_eta/static/js/temp_eta.js:1982
+#: octoprint_temp_eta/static/js/temp_eta.js:1809
+#: octoprint_temp_eta/static/js/temp_eta.js:1984
 msgid "Target temperature"
 msgstr ""
 
-#: octoprint_temp_eta/static/js/temp_eta.js:2731
+#: octoprint_temp_eta/static/js/temp_eta.js:2744
 msgid "Bed"
 msgstr ""
 
-#: octoprint_temp_eta/static/js/temp_eta.js:2732
+#: octoprint_temp_eta/static/js/temp_eta.js:2745
 msgid "Chamber"
 msgstr ""
 
-#: octoprint_temp_eta/static/js/temp_eta.js:2748
+#: octoprint_temp_eta/static/js/temp_eta.js:2761
 msgid "Cooling"
 msgstr ""
 
-#: octoprint_temp_eta/static/js/temp_eta.js:2750
+#: octoprint_temp_eta/static/js/temp_eta.js:2763
 msgid "Idle"
 msgstr ""
 
@@ -431,7 +431,7 @@ msgstr ""
 msgid ""
 "If disabled: ETA is shown when the temperature difference to the target "
 "is at least the heating threshold. If enabled: ETA is only shown when no "
-"print job is active."
+"print job is active. The historical graph keeps running."
 msgstr ""
 
 #: octoprint_temp_eta/templates/temp_eta_settings.jinja2:123
@@ -966,39 +966,57 @@ msgid ""
 "rate."
 msgstr ""
 
+#: octoprint_temp_eta/templates/temp_eta_sidebar.jinja2:7
+msgid "Countdown hidden while printing"
+msgstr ""
+
 #: octoprint_temp_eta/templates/temp_eta_tab.jinja2:2
 msgid "Temperature ETA Monitor"
 msgstr ""
 
 #: octoprint_temp_eta/templates/temp_eta_tab.jinja2:6
-#: octoprint_temp_eta/templates/temp_eta_tab.jinja2:69
+#: octoprint_temp_eta/templates/temp_eta_tab.jinja2:76
 msgid "Real-time Countdown"
 msgstr ""
 
 #: octoprint_temp_eta/templates/temp_eta_tab.jinja2:10
-#: octoprint_temp_eta/templates/temp_eta_tab.jinja2:93
+#: octoprint_temp_eta/templates/temp_eta_tab.jinja2:100
 msgid "Historical graph"
 msgstr ""
 
-#: octoprint_temp_eta/templates/temp_eta_tab.jinja2:70
+#: octoprint_temp_eta/templates/temp_eta_tab.jinja2:18
+msgid "The countdown is hidden while printing."
+msgstr ""
+
+#: octoprint_temp_eta/templates/temp_eta_tab.jinja2:19
+msgid ""
+"To see it during a print, turn off “Hide ETA while printing” in Settings "
+"→ Temperature ETA."
+msgstr ""
+
+#: octoprint_temp_eta/templates/temp_eta_tab.jinja2:20
+msgid "The historical graph keeps running."
+msgstr ""
+
+#: octoprint_temp_eta/templates/temp_eta_tab.jinja2:77
 msgid ""
 "Watch the estimated time remaining for your printer to heat up the bed, "
 "hotend, or chamber."
 msgstr ""
 
-#: octoprint_temp_eta/templates/temp_eta_tab.jinja2:71
+#: octoprint_temp_eta/templates/temp_eta_tab.jinja2:78
 msgid "Configure algorithm and threshold in Settings → Temperature ETA"
 msgstr ""
 
-#: octoprint_temp_eta/templates/temp_eta_tab.jinja2:115
+#: octoprint_temp_eta/templates/temp_eta_tab.jinja2:122
 msgid "Historical temperature graphs"
 msgstr ""
 
-#: octoprint_temp_eta/templates/temp_eta_tab.jinja2:116
+#: octoprint_temp_eta/templates/temp_eta_tab.jinja2:123
 msgid "Shows recent temperature history for each heater."
 msgstr ""
 
-#: octoprint_temp_eta/templates/temp_eta_tab.jinja2:117
+#: octoprint_temp_eta/templates/temp_eta_tab.jinja2:124
 msgid "Adjust the time window in Settings → Temperature ETA."
 msgstr ""
 

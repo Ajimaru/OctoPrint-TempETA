@@ -365,13 +365,6 @@ class TempETAPlugin(
         self._countdowns: dict[str, Countdown] = {}
         self._cooldown_countdowns: dict[str, Countdown] = {}
 
-        # When enabled, suppress ETA updates while a print job is active.
-        # This keeps the UI focused on the pre-print heat-up phase.
-        self._suppressing_due_to_print = False
-        # Guards _suppressing_due_to_print so the one-shot frontend clear is
-        # not triggered twice by concurrent temperature callbacks and events.
-        self._suppress_lock = threading.Lock()
-
         self._last_settings_snapshot_log_time = 0.0
 
     def _debug_log_settings_snapshot(self, now: float) -> None:
@@ -413,7 +406,7 @@ class TempETAPlugin(
         )
 
     def _suppress_while_printing_enabled(self) -> bool:
-        """Return whether ETA display should be suppressed during active prints."""
+        """Return whether the ETA is to be hidden during active prints."""
         if not getattr(self, "_settings", None):
             return True
         try:
@@ -1301,24 +1294,6 @@ class TempETAPlugin(
         # Ensure we are tracking the right profile's history.
         self._switch_active_profile_if_needed()
 
-        # If enabled, suppress ETA completely while OctoPrint considers a print job
-        # active.
-        if self._suppress_while_printing_enabled() and self._is_print_job_active():
-            # Clear once when suppression starts to avoid stale countdowns.
-            # Check-and-set under the lock so the one-shot clear cannot be
-            # triggered twice by concurrent callbacks/events.
-            with self._suppress_lock:
-                just_started = not self._suppressing_due_to_print
-                self._suppressing_due_to_print = True
-            if just_started:
-                self._clear_all_heaters_frontend()
-            return
-
-        # If we were suppressing but the condition no longer applies (e.g. warm-up resumed
-        # or print ended), re-enable.
-        with self._suppress_lock:
-            self._suppressing_due_to_print = False
-
         current_time = time.time()
 
         # Keep cached settings reasonably fresh even if settings change outside
@@ -1549,18 +1524,6 @@ class TempETAPlugin(
 
             self._send_clear_messages(heaters)
 
-        # Reset suppression flag on job lifecycle changes; actual suppression is decided
-        # in the temperature callback.
-        if event in (
-            "PrintStarted",
-            "PrintResumed",
-            "PrintDone",
-            "PrintFailed",
-            "PrintCancelled",
-        ):
-            with self._suppress_lock:
-                self._suppressing_due_to_print = False
-
     def _is_counting_down(self, heater, actual, target):
         """Tell whether the countdown of a heater is running, start or end it.
 
@@ -1606,6 +1569,11 @@ class TempETAPlugin(
         cooldown_enabled = self._cooldown_enabled()
         cooldown_mode = self._cooldown_mode()
         cooldown_hyst_c = self._cooldown_hysteresis_c()
+        # Only what goes out changes: the graph and MQTT still need the temperatures,
+        # and the estimate is right at once when the print is over.
+        eta_hidden = (
+            self._suppress_while_printing_enabled() and self._is_print_job_active()
+        )
 
         payloads = []
         phases = []
@@ -1764,8 +1732,9 @@ class TempETAPlugin(
                     {
                         "type": "eta_update",
                         "heater": heater,
-                        "eta": eta,
-                        "eta_kind": eta_kind,
+                        "eta": None if eta_hidden else eta,
+                        "eta_kind": None if eta_hidden else eta_kind,
+                        "eta_hidden": eta_hidden,
                         "target": target,
                         "actual": actual,
                         "cooldown_target": cooldown_target,
