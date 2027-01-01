@@ -13,7 +13,7 @@ saving is blocked until invalid values are fixed.
 | Setting                    | Key                               | Default     | Description                                                                 |
 | -------------------------- | --------------------------------- | ----------- | --------------------------------------------------------------------------- |
 | Enable Temperature ETA     | `enabled`                         | on          | Master switch; also switches the MQTT tab.                                  |
-| Hide ETA while printing    | `suppress_while_printing`         | off         | Show ETAs only while no print job is active.                                |
+| Hide ETA while printing    | `suppress_while_printing`         | off         | Show ETAs only while no print job is active; the graph and MQTT go on.      |
 | Show in sidebar            | `show_in_sidebar`                 | on          | Sidebar panel with one row per heater.                                      |
 | Show in navbar             | `show_in_navbar`                  | on          | Compact countdown in the navbar.                                            |
 | Show in tab                | `show_in_tab`                     | on          | Dedicated tab with countdowns and history graphs.                           |

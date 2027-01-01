@@ -49,6 +49,7 @@
  * @property {string} [heater]
  * @property {number} [eta]
  * @property {string} [eta_kind]
+ * @property {boolean} [eta_hidden] - true while the ETA is hidden during a print
  * @property {number|null} [cooldown_target]
  * @property {number|null} [actual]
  * @property {number|null} [target]

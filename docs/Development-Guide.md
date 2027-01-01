@@ -91,7 +91,7 @@ graph TD
   `on_settings_save` sanitises the payload before OctoPrint stores it. There is no settings
   versioning; new keys get their defaults.
 - **EventHandlerPlugin:** `Disconnected`, `Error` and `Shutdown` persist the history and
-  clear the ETAs; print events drive the "hide while printing" option.
+  clear the ETAs.
 - **SimpleApiPlugin:** see [API](#api).
 
 ## Data flow
@@ -116,12 +116,13 @@ sequenceDiagram
     Printer->>OctoPrint: Temperature report
     OctoPrint->>Plugin: on_printer_add_temperature (~2Hz)
 
-    Plugin->>Plugin: enabled? profile switch? suppressed while printing?
+    Plugin->>Plugin: enabled? profile switch?
     Plugin->>Plugin: record history samples (under lock)
 
     alt update_interval elapsed
         Plugin->>Calculator: heating/cooldown ETA per heater
         Calculator-->>Plugin: seconds or None
+        Plugin->>Plugin: hidden while printing? leave the ETA out
         Plugin->>Frontend: eta_update messages (WebSocket)
         opt MQTT enabled
             Plugin->>MQTT: publish (per-heater throttle)
@@ -140,8 +141,6 @@ Each callback first checks, in order:
 - **Profile switch** — if the active printer profile changed, the previous
   profile's history is persisted and the in-memory history replaced (empty on
   runtime switches; restored from disk on startup).
-- **Suppression** — with `suppress_while_printing` enabled and a print job
-  active, ETAs are cleared once and the callback returns until the job ends.
 
 #### 2. History recording (under `self._lock`)
 
@@ -188,6 +187,7 @@ critical section small:
     "heater": "tool0",
     "eta": 120.0,  # seconds, or None (clears the countdown)
     "eta_kind": "heating",  # "heating" | "cooling" | None
+    "eta_hidden": False,  # True: no ETA because of suppress_while_printing
     "target": 200.0,
     "actual": 25.0,
     "cooldown_target": None,
@@ -196,7 +196,9 @@ critical section small:
 ```
 
 Updates are always sent — a `None` ETA tells the frontend to clear stale
-countdowns.
+countdowns. With `suppress_while_printing` on and a print job active only the ETA is left
+out: samples and estimates go on, so the history graph and MQTT keep their temperatures and
+the ETA is right at once after the print. The frontend then shows its note and stays silent.
 
 #### 5. MQTT publish (optional)
 
@@ -288,7 +290,6 @@ guarded by dedicated `threading.Lock`s with strict nesting rules:
   cadence gate; never held together with `self._lock`.
 - `self._profile_switch_lock` — serializes the persist → id-swap →
   history-replace sequence on profile switches.
-- `self._suppress_lock` — the one-shot "clear on suppression start" latch.
 
 The MQTT wrapper has its own internal lock; message payloads are immutable
 snapshots by the time they leave the plugin lock.

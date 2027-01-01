@@ -278,7 +278,16 @@ const buildWithClock = () => {
     const timers = [];
     const nothing = {on() {}, toggle() {}, length: 0};
     const {model} = build(
-        {enabled: observable(true)},
+        {
+            enabled: observable(true),
+            show_historical_graph: observable(true),
+            sound_enabled: observable(true),
+            sound_target_reached: observable(true),
+            sound_cooldown_finished: observable(true),
+            notification_enabled: observable(true),
+            notification_target_reached: observable(true),
+            notification_cooldown_finished: observable(true)
+        },
         {
             jQuery: () => nothing,
             now: () => now,
@@ -354,6 +363,63 @@ test("only the server ends a countdown", () => {
     update(null, 54, {eta_kind: null});
     wait(10);
     assert.equal(shown(), "--:--");
+});
+
+test("a hidden countdown leaves the temperatures to the graph", () => {
+    const {model, update, wait} = buildWithClock();
+    const hidden = {eta_kind: null, eta_hidden: true};
+    assert.equal(model.etaHidden(), false);
+    update(600, 45);
+    for (const actual of [46, 47, 48]) {
+        wait(1);
+        update(null, actual, hidden);
+    }
+    assert.equal(model.etaHidden(), true);
+    const samples = model.heaterData.chamber._history.map((sample) => sample.a);
+    assert.deepEqual([...samples], [45, 46, 47, 48]);
+    assert.equal(model.displayHeaters().length, 1);
+    assert.equal(model.visibleHeaters().length, 0);
+
+    update(400, 49);
+    assert.equal(model.etaHidden(), false);
+    assert.equal(model.visibleHeaters().length, 1);
+});
+
+test("a hidden countdown makes no sound and shows no message", () => {
+    for (const hidden of [false, true]) {
+        const {model, update} = buildWithClock();
+        const alerts = [];
+        model._playSoundEvent = (_heater, event) => alerts.push(`sound ${event}`);
+        model._notifyEvent = (_heater, event) => alerts.push(`message ${event}`);
+        const more = {eta_hidden: hidden};
+        const off = {...more, target: 0, cooldown_target: 50};
+        update(null, 45, {...more, eta_kind: null});
+        update(null, 55, {...more, eta_kind: null});
+        // Off and cooling since before the print.
+        update(60, 54, {...off, eta_kind: "cooling", eta_hidden: false});
+        update(null, 50, {...off, eta_kind: null});
+        const expected = hidden
+            ? []
+            : [
+                  "sound target_reached",
+                  "message target_reached",
+                  "sound cooldown_finished",
+                  "message cooldown_finished"
+              ];
+        assert.deepEqual(alerts, expected);
+    }
+});
+
+test("a target reached during the print is not announced after it", () => {
+    const {model, update} = buildWithClock();
+    const alerts = [];
+    model._playSoundEvent = (_heater, event) => alerts.push(event);
+    model._notifyEvent = (_heater, event) => alerts.push(event);
+    update(null, 45, {eta_kind: null, eta_hidden: true});
+    update(null, 55, {eta_kind: null, eta_hidden: true});
+    update(null, 54, {eta_kind: null});
+    update(null, 55, {eta_kind: null});
+    assert.deepEqual(alerts, []);
 });
 
 /** A heater with graph samples of one second each: [measured, target] in °C. */

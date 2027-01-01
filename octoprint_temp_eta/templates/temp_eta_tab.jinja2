@@ -12,7 +12,14 @@
     </ul>
     <div class="tab-content temp-eta-subtab-content">
         <div class="tab-pane active" id="temp_eta_subtab_overview">
-            <div class="row">
+            <div class="alert temp-eta-hidden-hint"
+                 style="display:none"
+                 data-bind="visible: etaHidden">
+                <strong><i class="fa fa-eye-slash" aria-hidden="true"></i> {{ _("The countdown is hidden while printing.") }}</strong>
+                <p>{{ _("To see it during a print, turn off “Hide ETA while printing” in Settings → Temperature ETA.") }}</p>
+                <p data-bind="visible: isHistoricalGraphEnabled()">{{ _("The historical graph keeps running.") }}</p>
+            </div>
+            <div class="row" data-bind="visible: !etaHidden()">
                 <!-- Dynamically generated Heater Cards -->
                 <!-- ko foreach: displayHeaters -->
                 <div class="col-md-6">

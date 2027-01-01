@@ -720,6 +720,8 @@ $(() => {
         // Maps heater name to {eta, actual, target} observables
         self.heaters = ko.observableArray([]);
         self.heaterData = {}; // Maps heater name to {eta, actual, target}
+        // True while "Hide ETA while printing" holds the countdowns back.
+        self.etaHidden = ko.observable(false);
 
         /**
          * Reads the setting directly: `_pluginSettings` logs itself, so asking it here
@@ -2287,6 +2289,10 @@ $(() => {
             if (data.type === "eta_update") {
                 var heater = data.heater;
                 var eta = data.eta;
+                var etaHidden = data.eta_hidden === true;
+                if (self.etaHidden() !== etaHidden) {
+                    self.etaHidden(etaHidden);
+                }
                 var etaKind = data.eta_kind || null;
                 var cooldownTarget =
                     data.cooldown_target !== undefined && data.cooldown_target !== null
@@ -2417,7 +2423,10 @@ $(() => {
                             Math.abs(notifiedFor - targetNow) > 0.1
                         ) {
                             heaterObj._targetReachedNotifiedFor = targetNow;
-                            self._playSoundEvent(heater, "target_reached");
+                            // Noted all the same, so it is not announced later.
+                            if (!etaHidden) {
+                                self._playSoundEvent(heater, "target_reached");
+                            }
                         }
                     }
 
@@ -2437,7 +2446,9 @@ $(() => {
                             Math.abs(notifiedForN - targetNow) > 0.1
                         ) {
                             heaterObj._targetReachedNotifiedForNotification = targetNow;
-                            self._notifyEvent(heater, "target_reached", targetNow);
+                            if (!etaHidden) {
+                                self._notifyEvent(heater, "target_reached", targetNow);
+                            }
                         }
                     }
 
@@ -2462,7 +2473,8 @@ $(() => {
                     if (
                         self._isSoundEnabled() &&
                         self._isSoundEventEnabled("cooldown_finished") &&
-                        cooldownFinished
+                        cooldownFinished &&
+                        !etaHidden
                     ) {
                         self._playSoundEvent(heater, "cooldown_finished");
                     }
@@ -2470,7 +2482,8 @@ $(() => {
                     if (
                         self._isNotificationEnabled() &&
                         self._isNotificationEventEnabled("cooldown_finished") &&
-                        cooldownFinished
+                        cooldownFinished &&
+                        !etaHidden
                     ) {
                         self._notifyEvent(
                             heater,
